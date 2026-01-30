@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Mutasi Keuangan</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm;
+        }
+        
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-size: 10pt;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        /* --- KOP SURAT --- */
+        .header {
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            display: flex; /* WeasyPrint support flex to some extent */
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .brand-name {
+            font-size: 18pt;
+            font-weight: 800;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 0;
+        }
+        
+        .brand-sub {
+            font-size: 9pt;
+            letter-spacing: 3px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .company-info {
+            text-align: right;
+            font-size: 9pt;
+            color: #475569;
+        }
+
+        /* --- JUDUL --- */
+        .report-title {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .report-title h2 {
+            margin: 0;
+            text-transform: uppercase;
+            font-size: 14pt;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+        .report-title p {
+            margin: 5px 0 0;
+            font-size: 9pt;
+            color: #64748b;
+        }
+
+        /* --- TABEL --- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 8pt;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            text-align: left;
+        }
+        
+        td {
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 9pt;
+            vertical-align: top;
+        }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-bold { font-weight: bold; }
+        
+        .bg-income { background-color: #f0fdf4; color: #166534; }
+        .bg-expense { background-color: #fef2f2; color: #991b1b; }
+
+        /* --- SIGNATURE --- */
+        .signature-section {
+            margin-top: 50px;
+            width: 100%;
+        }
+        .sign-box {
+            width: 30%;
+            float: left; /* WeasyPrint layout float */
+            text-align: center;
+        }
+        .sign-space {
+            height: 70px;
+        }
+        .sign-line {
+            border-top: 1px solid #333;
+            margin: 0 20px;
+            padding-top: 5px;
+            font-weight: bold;
+        }
+
+        /* Utility for WeasyPrint clear float */
+        .clearfix:after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header clearfix">
+        <div style="float:left; width:50%;">
+            <div class="brand-name">Cemerlang</div>
+            <div class="brand-sub">Bandung Creative</div>
+        </div>
+        <div style="float:right; width:50%;" class="company-info">
+            <strong>Cemerlang Bandung Creative</strong><br>
+            Jl. Industri Raya No. 88, Bandung 40286<br>
+            Telp: (022) 555-8888 | Email: finance@cemerlang.co.id
+        </div>
+    </div>
+
+    <div class="report-title">
+        <h2>Laporan Mutasi Keuangan</h2>
+        <p>
+            Periode Cetak: {{ today.strftime('%d %B %Y') }}<br>
+            Kategori: <span style="text-transform:capitalize;">{{ mode if mode != 'all' else 'Semua Transaksi' }}</span>
+        </p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 12%;">Tanggal</th>
+                <th style="width: 10%;">Kategori</th>
+                <th style="width: 25%;">Keterangan</th>
+                <th style="width: 15%;">Sumber/Ref</th>
+                <th style="width: 15%;">Akun</th>
+                <th style="width: 10%; text-align:right;">Masuk</th>
+                <th style="width: 10%; text-align:right;">Keluar</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(total_masuk=0, total_keluar=0) %}
+            
+            {% for m in mutations %}
+            <tr>
+                <td class="text-center">{{ m.date.strftime('%d/%m/%Y') }}</td>
+                <td class="text-center" style="text-transform: capitalize;">
+                    {% if m.category == 'income' %}Pemasukan{% else %}Pengeluaran{% endif %}
+                </td>
+                <td>{{ m.description or '-' }}</td>
+                <td>{{ m.source or '-' }}</td>
+                <td>{{ m.account or '-' }}</td>
+                
+                <td class="text-right text-bold">
+                    {% if m.category == 'income' %}
+                        {% set ns.total_masuk = ns.total_masuk + m.amount %}
+                        Rp {{ "{:,.0f}".format(m.amount) }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td class="text-right text-bold">
+                    {% if m.category == 'expense' %}
+                        {% set ns.total_keluar = ns.total_keluar + m.amount %}
+                        Rp {{ "{:,.0f}".format(m.amount) }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="text-center" style="padding: 20px;">
+                    Tidak ada data transaksi untuk periode ini.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        
+        <tfoot>
+            <tr style="background-color: #f8fafc;">
+                <td colspan="5" class="text-right text-bold" style="padding-right: 15px;">TOTAL PERIODE INI</td>
+                <td class="text-right text-bold" style="background-color: #dcfce7; color: #14532d;">
+                    Rp {{ "{:,.0f}".format(ns.total_masuk) }}
+                </td>
+                <td class="text-right text-bold" style="background-color: #fee2e2; color: #7f1d1d;">
+                    Rp {{ "{:,.0f}".format(ns.total_keluar) }}
+                </td>
+            </tr>
+            <tr>
+                <td colspan="5" class="text-right text-bold" style="padding-right: 15px;">SURPLUS / (DEFISIT)</td>
+                <td colspan="2" class="text-center text-bold" style="background-color: #e2e8f0;">
+                    Rp {{ "{:,.0f}".format(ns.total_masuk - ns.total_keluar) }}
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="signature-section clearfix">
+        <div class="sign-box">
+            <div>Dibuat Oleh,</div>
+            <div class="sign-space"></div>
+            <div class="sign-line">Admin Keuangan</div>
+        </div>
+        <div class="sign-box" style="float: right;">
+            <div>Disetujui Oleh,</div>
+            <div class="sign-space"></div>
+            <div class="sign-line">Direktur Utama</div>
+        </div>
+    </div>
+
+</body>
+</html>

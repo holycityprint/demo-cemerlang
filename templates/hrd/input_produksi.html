@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    @media print {
+        .no-print, .sidebar, .navbar, .btn, form { display: none !important; }
+        .card { border: none !important; box-shadow: none !important; }
+        .printable-area { display: block !important; width: 100%; position: absolute; top: 0; left: 0; }
+        body { color: black; background: white; }
+    }
+</style>
+
+<div class="container py-4">
+    <div class="row g-4">
+        
+        <div class="col-md-5 no-print">
+            <div class="card shadow border-0">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="bi bi-pencil-square me-2"></i>Input Setoran Manual
+                </div>
+                <div class="card-body">
+                    <form method="POST" autocomplete="off">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <div class="mb-3">
+                            <label class="small text-muted fw-bold">Tanggal</label>
+                            <input type="date" name="tanggal" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="small text-muted fw-bold">Nama Karyawan</label>
+                            <input type="text" name="nama_karyawan" list="karyawanOptions" class="form-control" placeholder="Ketik nama karyawan..." required>
+                            <datalist id="karyawanOptions">
+                                {% for name in emp_list %}
+                                    <option value="{{ name }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="small text-muted fw-bold">Jenis Pekerjaan</label>
+                            <input type="text" name="nama_pekerjaan" list="jobOptions" class="form-control" placeholder="Contoh: Jahit Kemeja..." required>
+                            <datalist id="jobOptions">
+                                {% for job in job_list %}
+                                    <option value="{{ job }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="small text-muted fw-bold">Harga Satuan (Rp)</label>
+                                <input type="number" name="custom_price" class="form-control bg-light" placeholder="0" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="small text-muted fw-bold">Jumlah (Pcs)</label>
+                                <input type="number" name="jumlah_pcs" class="form-control" placeholder="0" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">
+                            <i class="bi bi-save me-2"></i>Simpan Data
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="alert alert-light border mt-3 small text-muted">
+                <i class="bi bi-info-circle me-1"></i> 
+                Jika nama karyawan/pekerjaan belum ada, sistem akan otomatis membuatnya baru.
+            </div>
+        </div>
+
+        <div class="col-md-7 printable-area">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                    <span class="fw-bold"><i class="bi bi-list-check me-2"></i>Laporan: {{ today.strftime('%d %b %Y') }}</span>
+                    <button onclick="window.print()" class="btn btn-outline-dark btn-sm no-print">
+                        <i class="bi bi-printer me-1"></i> Cetak
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 text-center small">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Karyawan</th>
+                                    <th>Item</th>
+                                    <th>Qty</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th class="no-print">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in records %}
+                                <tr>
+                                    <td class="text-start fw-bold ps-3">{{ r.employee.name }}</td>
+                                    <td class="text-start">{{ r.job.nama_pekerjaan }}</td>
+                                    <td>{{ r.jumlah_pcs }}</td>
+                                    <td class="fw-bold">Rp {{ "{:,.0f}".format(r.total_upah) }}</td>
+                                    <td>
+                                        {% if r.status_approval == 'Approved' %}
+                                            <span class="badge bg-success">OK</span>
+                                        {% elif r.status_approval == 'Rejected' %}
+                                            <span class="badge bg-danger">Ditolak</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="no-print">
+                                        {% if r.status_approval == 'Pending' %}
+                                            {% if current_user.role in ['admin', 'kepala_produksi', 'hrd'] %}
+                                            <a href="{{ url_for('hrd.approve_produksi', id=r.id) }}" class="btn btn-success btn-sm px-2"><i class="bi bi-check"></i></a>
+                                            <a href="{{ url_for('hrd.reject_produksi', id=r.id) }}" class="btn btn-danger btn-sm px-2"><i class="bi bi-x"></i></a>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="6" class="py-4 text-muted">Belum ada data hari ini.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="d-none d-print-block mt-5 px-4">
+                    <div class="row text-center">
+                        <div class="col-4"><p>Dibuat Oleh,</p><br><br><p class="fw-bold">________________</p></div>
+                        <div class="col-4"></div>
+                        <div class="col-4"><p>Mengetahui,</p><br><br><p class="fw-bold">________________</p></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const dateInput = document.querySelector('input[name="tanggal"]');
+        if(!dateInput.value) dateInput.valueAsDate = new Date();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Manajemen Invoice{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-0">Manajemen Invoice</h3>
+            <p class="text-muted small mb-0">Kelola tagihan pelanggan secara detail</p>
+        </div>
+        <button class="btn btn-primary shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#modalInvoice">
+            <i class="bi bi-plus-lg me-2"></i>Buat Invoice Baru
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">No. Invoice</th>
+                        <th>Klien / Project</th>
+                        <th>Jatuh Tempo</th>
+                        <th>Total Tagihan</th>
+                        <th>Sisa Tagihan</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in invoices %}
+                    <tr style="cursor: pointer;" onclick="window.location.href='{{ url_for('accounting.print_invoice', id=inv.id) }}'">
+                        <td class="ps-4 fw-bold text-primary">{{ inv.invoice_no }}</td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ inv.client_name }}</div>
+                            <small class="text-muted">{{ inv.project_desc }}</small>
+                        </td>
+                        <td>
+                            {% if inv.due_date %}
+                                <span class="{{ 'text-danger fw-bold' if inv.due_date < current_date_obj else '' }}">
+                                    {{ inv.due_date.strftime('%d %b %Y') }}
+                                </span>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>Rp {{ "{:,.0f}".format(inv.total_amount) }}</td>
+                        <td class="fw-bold {{ 'text-danger' if inv.get_remaining() > 0 else 'text-success' }}">
+                            Rp {{ "{:,.0f}".format(inv.get_remaining()) }}
+                        </td>
+                        <td>
+                            {% if inv.status == 'Paid' %}
+                                <span class="badge bg-success">Lunas</span>
+                            {% elif inv.status == 'Partial' %}
+                                <span class="badge bg-warning text-dark">Cicil</span>
+                            {% else %}
+                                <span class="badge bg-danger">Unpaid</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="text-end pe-4" onclick="event.stopPropagation()">
+                            <a href="{{ url_for('accounting.edit_invoice', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-info me-1" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{{ url_for('accounting.print_invoice', id=inv.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary me-1" title="Print">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                            {% if inv.get_remaining() > 0 %}
+                                <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#modalPay{{ inv.id }}">
+                                    <i class="bi bi-cash-stack me-1"></i> Bayar
+                                </button>
+                                
+                                <div class="modal fade" id="modalPay{{ inv.id }}" tabindex="-1" onclick="event.stopPropagation()">
+                                    <div class="modal-dialog modal-sm">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h6 class="modal-title fw-bold">Bayar Invoice</h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <form action="{{ url_for('accounting.process_payment', id=inv.id) }}" method="POST">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                                <div class="modal-body text-start">
+                                                    <div class="mb-3">
+                                                        <label class="small text-muted">Jumlah Bayar</label>
+                                                        <input type="number" name="pay_amount" class="form-control" value="{{ inv.get_remaining() }}">
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="small text-muted">Masuk Ke Akun</label>
+                                                        <select name="account" class="form-select">
+                                                            <option value="Kas Tunai">Kas Tunai</option>
+                                                            <option value="Transfer Bank">Transfer Bank</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="submit" class="btn btn-primary w-100">Simpan Pembayaran</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalInvoice" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Buat Invoice Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('accounting.add_invoice') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Tanggal</label>
+                            <input type="date" name="date" class="form-control" value="{{ current_date }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Jatuh Tempo</label>
+                            <input type="date" name="due_date" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Nama Klien</label>
+                            <input type="text" name="client_name" class="form-control" required placeholder="Nama Klien">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Keterangan Project</label>
+                            <input type="text" name="project_desc" class="form-control" placeholder="Contoh: Pembuatan Jersey 50pcs">
+                        </div>
+                    </div>
+
+                    <label class="form-label fw-bold small">Rincian Item</label>
+                    <div class="table-responsive border rounded mb-2">
+                        <table class="table table-sm table-borderless align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Item</th>
+                                    <th width="15%">Qty</th>
+                                    <th width="25%">Harga</th>
+                                    <th width="25%" class="text-end">Total</th>
+                                    <th width="5%"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalInvoiceBody">
+                                <tr>
+                                    <td><input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Nama Barang" required></td>
+                                    <td><input type="number" name="qty[]" class="form-control form-control-sm text-center modal-qty" value="1" oninput="calcModalTotal()"></td>
+                                    <td><input type="number" name="price[]" class="form-control form-control-sm modal-price" placeholder="0" oninput="calcModalTotal()"></td>
+                                    <td><input type="text" class="form-control form-control-sm text-end modal-total bg-light" readonly></td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light border text-primary fw-bold" onclick="addModalRow()">
+                        <i class="bi bi-plus-circle"></i> Tambah Baris
+                    </button>
+
+                    <div class="text-end mt-3">
+                        <span class="fw-bold me-2">Total Estimasi:</span>
+                        <span class="fw-bold text-primary fs-5" id="modalGrandTotal">Rp 0</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Simpan Invoice</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Logic Kalkulasi untuk Modal
+    function calcModalTotal() {
+        let total = 0;
+        document.querySelectorAll('#modalInvoiceBody tr').forEach(row => {
+            const qty = parseFloat(row.querySelector('.modal-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.modal-price').value) || 0;
+            const subtotal = qty * price;
+            
+            // Basic formatting for user feedback
+            row.querySelector('.modal-total').value = subtotal.toLocaleString('id-ID');
+            total += subtotal;
+        });
+        document.getElementById('modalGrandTotal').innerText = "Rp " + total.toLocaleString('id-ID');
+    }
+
+    function addModalRow() {
+        const row = `<tr>
+            <td><input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Nama Barang"></td>
+            <td><input type="number" name="qty[]" class="form-control form-control-sm text-center modal-qty" value="1" oninput="calcModalTotal()"></td>
+            <td><input type="number" name="price[]" class="form-control form-control-sm modal-price" placeholder="0" oninput="calcModalTotal()"></td>
+            <td><input type="text" class="form-control form-control-sm text-end modal-total bg-light" readonly></td>
+            <td><button type="button" class="btn btn-sm text-danger p-0" onclick="this.closest('tr').remove(); calcModalTotal()"><i class="bi bi-x-circle"></i></button></td>
+        </tr>`;
+        document.getElementById('modalInvoiceBody').insertAdjacentHTML('beforeend', row);
+    }
+</script>
+{% endblock %}

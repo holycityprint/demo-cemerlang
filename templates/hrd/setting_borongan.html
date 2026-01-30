@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Setting Harga Borongan{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+        
+        <div class="col-md-4">
+            <div class="card shadow border-0">
+                <div class="card-header bg-primary text-white fw-bold py-3">
+                    <i class="bi bi-plus-circle me-2"></i>Tambah Pekerjaan
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Pekerjaan</label>
+                            <input type="text" name="nama_pekerjaan" class="form-control" placeholder="Contoh: Jahit Kemeja Polos" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Kategori</label>
+                            <select name="kategori" class="form-select">
+                                <option value="Jahit">Jahit</option>
+                                <option value="Sablon">Sablon</option>
+                                <option value="Finishing">Finishing</option>
+                                <option value="Umum">Umum</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-muted">Upah Satuan (Rp)</label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold">Rp</span>
+                                <input type="number" name="upah_satuan" class="form-control" placeholder="0" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">
+                            <i class="bi bi-save me-1"></i> Simpan Harga
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="alert alert-info mt-3 small shadow-sm border-0">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                Data ini akan muncul sebagai saran (autocomplete) saat Anda menginput setoran harian.
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-tags me-2 text-primary"></i>Daftar Harga Borongan</span>
+                    <span class="badge bg-light text-dark border">{{ rates|length }} Item</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light text-uppercase small text-muted">
+                                <tr>
+                                    <th class="ps-4">Nama Pekerjaan</th>
+                                    <th>Kategori</th>
+                                    <th class="text-end pe-4">Upah / Pcs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in rates %}
+                                <tr>
+                                    <td class="ps-4 fw-bold text-dark">{{ r.nama_pekerjaan }}</td>
+                                    <td>
+                                        {% if r.kategori == 'Jahit' %}
+                                            <span class="badge bg-warning text-dark bg-opacity-25 border border-warning">Jahit</span>
+                                        {% elif r.kategori == 'Sablon' %}
+                                            <span class="badge bg-info text-dark bg-opacity-25 border border-info">Sablon</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary bg-opacity-25 text-dark border">Lainnya</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4 font-monospace fw-bold text-success">
+                                        Rp {{ "{:,.0f}".format(r.upah_satuan) }}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center py-5 text-muted">
+                                        Belum ada data harga borongan.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

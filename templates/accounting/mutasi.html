@@ -1,97 +1,149 @@
-{% set page_title = "Mutasi Akunting" %}
+{% set page_title = "Laporan Mutasi Keuangan" %}
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container mt-3">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3 class="fw-semibold"><i class="bi bi-journal-text me-2 text-primary"></i>Mutasi Keuangan</h3>
-  </div>
-
-  <!-- Filter Form -->
-  <form method="POST" class="mb-4 row g-2 align-items-end">
-    <div class="col-md-3">
-      <label class="form-label fw-semibold mb-1">Periode</label>
-      <select name="mode" id="mode" class="form-select">
-        <option value="all" {% if selected_mode == 'all' %}selected{% endif %}>Semua</option>
-        <option value="daily" {% if selected_mode == 'daily' %}selected{% endif %}>Harian</option>
-        <option value="monthly" {% if selected_mode == 'monthly' %}selected{% endif %}>Bulanan</option>
-        <option value="yearly" {% if selected_mode == 'yearly' %}selected{% endif %}>Tahunan</option>
-      </select>
-    </div>
-    <div class="col-md-3">
-      <label class="form-label fw-semibold mb-1">Dari</label>
-      <input type="date" name="start_date" value="{{ request.form.get('start_date', '') }}" class="form-control">
-    </div>
-    <div class="col-md-3">
-      <label class="form-label fw-semibold mb-1">Sampai</label>
-      <input type="date" name="end_date" value="{{ request.form.get('end_date', '') }}" class="form-control">
-    </div>
-    <div class="col-md-3 d-flex gap-2">
-      <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Terapkan</button>
-      <a href="{{ url_for('accounting.export_mutasi_pdf', mode=selected_mode) }}" 
-         class="btn btn-danger flex-fill">
-         <i class="bi bi-file-earmark-pdf me-1"></i>PDF
-      </a>
-    </div>
-  </form>
-
-  <!-- Table -->
-  <div class="card p-3">
-    <div class="table-responsive">
-      <table id="tableMutasi" class="table table-striped table-bordered align-middle">
-        <thead class="table-light">
-          <tr class="text-center">
-            <th style="width:90px;">Tanggal</th>
-            <th>Kategori</th>
-            <th>Deskripsi</th>
-            <th>Sumber</th>
-            <th>Akun</th>
-            <th class="text-end">Jumlah (Rp)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for m in mutations %}
-          <tr>
-            <td class="text-center">{{ m.date.strftime('%d/%m/%Y') }}</td>
-            <td class="text-capitalize">{{ m.category }}</td>
-            <td>{{ m.description or '-' }}</td>
-            <td>{{ m.source or '-' }}</td>
-            <td>{{ m.account or '-' }}</td>
-            <td class="text-end {% if m.category=='income' %}text-success{% else %}text-danger{% endif %}">
-              {{ "{:,.2f}".format(m.amount) }}
-            </td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="6" class="text-center text-muted py-3">
-              <i class="bi bi-info-circle me-1"></i>Belum ada data mutasi untuk periode ini.
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+<div class="container-fluid px-4 py-4">
+  
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold text-dark mb-0"><i class="bi bi-journal-text me-2 text-primary"></i>Laporan Keuangan</h3>
+      <p class="text-muted small mb-0">Monitor arus kas masuk dan keluar per periode</p>
     </div>
   </div>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body bg-light rounded-3 p-3">
+      <form action="{{ url_for('accounting.mutasi') }}" method="GET" class="row g-2 align-items-end">
+        
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted">Kategori Transaksi</label>
+          <select name="mode" class="form-select">
+            <option value="all" {% if selected_mode == 'all' %}selected{% endif %}>Semua Transaksi</option>
+            <option value="income" {% if selected_mode == 'income' %}selected{% endif %}>Pemasukan (Income)</option>
+            <option value="expense" {% if selected_mode == 'expense' %}selected{% endif %}>Pengeluaran (Expense)</option>
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted">Dari Tanggal</label>
+          <input type="date" name="start_date" class="form-control" value="{{ start_date or '' }}">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted">Sampai Tanggal</label>
+          <input type="date" name="end_date" class="form-control" value="{{ end_date or '' }}">
+        </div>
+
+        <div class="col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary w-100 fw-bold">
+            <i class="bi bi-funnel me-1"></i> Terapkan
+          </button>
+          
+          <a href="{{ url_for('accounting.mutasi') }}" class="btn btn-outline-secondary" title="Reset Filter">
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </a>
+          
+          <a href="{{ url_for('accounting.export_mutasi_pdf', mode=selected_mode) }}" target="_blank" class="btn btn-danger" title="Export PDF">
+            <i class="bi bi-file-earmark-pdf"></i>
+          </a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table id="tableMutasi" class="table table-striped table-hover align-middle mb-0" style="width:100%">
+          <thead class="bg-white border-bottom">
+            <tr>
+              <th class="ps-4">Tanggal</th>
+              <th>Kategori / Akun</th>
+              <th>Keterangan</th>
+              <th>Sumber</th>
+              <th>Bukti</th>
+              <th class="text-end pe-4">Nominal (Rp)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in mutations %}
+            <tr>
+              <td class="ps-4 text-nowrap">
+                <span class="fw-bold text-dark">{{ m.date.strftime('%d %b %Y') }}</span>
+              </td>
+              
+              <td>
+                {% if m.category == 'income' %}
+                  <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-3">
+                    <i class="bi bi-arrow-down-left me-1"></i> Pemasukan
+                  </span>
+                {% else %}
+                  <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-3">
+                    <i class="bi bi-arrow-up-right me-1"></i> Pengeluaran
+                  </span>
+                {% endif %}
+                <div class="small text-muted mt-1 ms-1">{{ m.account or '-' }}</div>
+              </td>
+
+              <td>{{ m.description or '-' }}</td>
+
+              <td>{{ m.source or '-' }}</td>
+
+              <td>
+                {% if m.receipt %}
+                  <a href="{{ url_for('static', filename='uploads/accounting/' + m.receipt) }}" target="_blank" class="btn btn-sm btn-light border text-primary">
+                    <i class="bi bi-image"></i> Lihat
+                  </a>
+                {% else %}
+                  <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+
+              <td class="text-end pe-4 fw-bold font-monospace fs-6 {% if m.category=='income' %}text-success{% else %}text-danger{% endif %}">
+                {% if m.category == 'income' %}+{% else %}-{% endif %} 
+                Rp {{ "{:,.0f}".format(m.amount) }}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" class="text-center py-5 text-muted">
+                <div class="mb-2"><i class="bi bi-search fs-1 text-secondary opacity-25"></i></div>
+                Belum ada data transaksi untuk periode/kategori ini.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
 </div>
 {% endblock %}
 
 {% block footer %}
-  © {{ 2025 }} Holycity Data Portal – Mutasi Akunting
+  © 2026 Holycity Data Portal – Mutasi Akunting
 {% endblock %}
 
 {% block scripts %}
-<!-- DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
 <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
 <script>
   $(document).ready(function() {
     $('#tableMutasi').DataTable({
-      language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json' },
-      pageLength: 10,
-      order: [[0, 'desc']],
-      responsive: true
+      language: {
+        url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json'
+      },
+      pageLength: 25,
+      ordering: false, // Matikan sorting client-side karena data sudah disort dari backend (date desc)
+      responsive: true,
+      searching: true, // Masih bisa search text di tabel hasil filter
+      lengthChange: false,
+      info: true
     });
   });
 </script>

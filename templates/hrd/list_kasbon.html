@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Manajemen Kasbon{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark m-0">
+                <i class="bi bi-cash-stack me-2 text-danger"></i>Manajemen Kasbon
+            </h3>
+            <p class="text-muted small mb-0">Daftar pinjaman karyawan aktif & riwayat pelunasan.</p>
+        </div>
+        <a href="{{ url_for('hrd.tambah_kasbon') }}" class="btn btn-danger fw-bold shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Ajukan Kasbon Baru
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-5">
+        <div class="card-header bg-danger text-white fw-bold py-3">
+            <i class="bi bi-exclamation-circle-fill me-2"></i> Daftar Hutang Aktif (Belum Lunas)
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Tanggal Ambil</th>
+                            <th>Nama Karyawan</th>
+                            <th>Keterangan / Alasan</th>
+                            <th class="text-end pe-4">Nominal (Rp)</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for k in active %}
+                        <tr>
+                            <td class="ps-4 fw-bold text-muted">
+                                {{ k.tanggal.strftime('%d %b %Y') }}
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ k.employee.name }}</div>
+                                <small class="text-muted" style="font-size: 0.75rem;">{{ k.employee.position or 'Staff' }}</small>
+                            </td>
+                            <td>{{ k.keterangan or '-' }}</td>
+                            <td class="text-end pe-4">
+                                <span class="fw-bold text-danger" style="font-size: 1.1rem;">
+                                    Rp {{ "{:,.0f}".format(k.jumlah) }}
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-warning text-dark border border-warning">Belum Lunas</span>
+                            </td>
+                            
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-1">
+                                    <a href="{{ url_for('hrd.lunasi_kasbon_manual', id=k.id) }}" 
+                                       class="btn btn-sm btn-outline-success fw-bold"
+                                       onclick="return confirm('Apakah Anda yakin ingin melunasi kasbon ini secara manual? (Uang diterima tunai)')"
+                                       title="Lunasi Manual">
+                                        <i class="bi bi-check-circle me-1"></i> Lunasi
+                                    </a>
+                                    
+                                    <a href="{{ url_for('hrd.cetak_kasbon', id=k.id) }}" 
+                                       target="_blank" 
+                                       class="btn btn-sm btn-light border text-muted" 
+                                       title="Cetak Bukti / Kuitansi">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-emoji-smile fs-1 d-block mb-2 text-success opacity-50"></i>
+                                Tidak ada karyawan yang memiliki hutang kasbon saat ini.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold text-success py-3 border-bottom">
+            <i class="bi bi-clock-history me-2"></i> Riwayat Pelunasan (10 Terakhir)
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted small">
+                        <tr>
+                            <th class="ps-4">Tanggal Ambil</th>
+                            <th>Nama Karyawan</th>
+                            <th class="text-end pe-4">Nominal</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Bukti</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for k in history %}
+                        <tr>
+                            <td class="ps-4">{{ k.tanggal.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ k.employee.name }}</td>
+                            <td class="text-end pe-4 text-secondary">Rp {{ "{:,.0f}".format(k.jumlah) }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success px-3">Lunas</span>
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ url_for('hrd.cetak_kasbon', id=k.id) }}" target="_blank" class="text-muted small text-decoration-none">
+                                    <i class="bi bi-printer me-1"></i> Cetak
+                                </a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-muted small">Belum ada riwayat pelunasan.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

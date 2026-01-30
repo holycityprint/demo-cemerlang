@@ -3,7 +3,9 @@ from flask_login import UserMixin
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 
-# ---------- USER LOGIN ----------
+# ==========================================
+# 1. USER LOGIN & AUTHENTICATION
+# ==========================================
 class User(db.Model, UserMixin):
     __tablename__ = "users"
 
@@ -26,7 +28,9 @@ class User(db.Model, UserMixin):
         return f"<User {self.username} ({self.role})>"
 
 
-# ---------- DATA KARYAWAN ----------
+# ==========================================
+# 2. HUMAN RESOURCES (HRD) & PAYROLL
+# ==========================================
 class Employee(db.Model):
     __tablename__ = "employees"
 
@@ -38,6 +42,7 @@ class Employee(db.Model):
     salary = db.Column(db.Float, default=0.0)
 
     user = db.relationship("User", back_populates="employee", uselist=False)
+    
     attendance_records = db.relationship(
         "Attendance", back_populates="employee", lazy="dynamic", cascade="all, delete-orphan"
     )
@@ -48,8 +53,6 @@ class Employee(db.Model):
     def __repr__(self):
         return f"<Employee {self.name} - {self.department or 'N/A'}>"
 
-
-# ---------- DATA ABSENSI ----------
 class Attendance(db.Model):
     __tablename__ = "attendance"
 
@@ -64,11 +67,6 @@ class Attendance(db.Model):
     
     employee = db.relationship("Employee", back_populates="attendance_records")
 
-    def __repr__(self):
-        return f"<Attendance {self.username} ({self.status})>"
-
-
-# ---------- PENILAIAN KINERJA ----------
 class Performance(db.Model):
     __tablename__ = "performance"
 
@@ -82,17 +80,79 @@ class Performance(db.Model):
     
     employee = db.relationship("Employee", back_populates="performance_records")
 
+# --- KASBON & PAYROLL ---
+class Kasbon(db.Model):
+    __tablename__ = "kasbons"
+
+    id = db.Column(db.Integer, primary_key=True)
+    employee_id = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=False)
+    tanggal = db.Column(db.Date, default=datetime.utcnow)
+    jumlah = db.Column(db.Float, nullable=False)
+    keterangan = db.Column(db.String(255))
+    status = db.Column(db.String(20), default="Belum Lunas") # Belum Lunas / Lunas
+    
+    employee = db.relationship("Employee", backref=db.backref("kasbons", lazy=True))
+
+class Payroll(db.Model):
+    __tablename__ = "payrolls"
+
+    id = db.Column(db.Integer, primary_key=True)
+    employee_id = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=False)
+    tanggal_gaji = db.Column(db.Date, default=datetime.utcnow)
+    bulan_periode = db.Column(db.String(50)) # Contoh: "Januari 2026"
+    
+    gaji_pokok = db.Column(db.Float, default=0)
+    total_kasbon = db.Column(db.Float, default=0) # Potongan kasbon
+    bonus = db.Column(db.Float, default=0)
+    gaji_bersih = db.Column(db.Float, default=0) # Yang diterima karyawan
+    
+    employee = db.relationship("Employee", backref=db.backref("payrolls", lazy=True))
+
+# --- SISTEM BORONGAN (PIECE RATE) ---
+class JobRate(db.Model):
+    """Daftar Harga Borongan (Jahit/Sablon)"""
+    __tablename__ = "job_rates"
+    
+    id = db.Column(db.Integer, primary_key=True)
+    nama_pekerjaan = db.Column(db.String(100), nullable=False) # Cth: Jahit Kemeja
+    upah_satuan = db.Column(db.Float, nullable=False) # Cth: 15000
+    kategori = db.Column(db.String(50)) # Jahit / Sablon / Finishing
+
     def __repr__(self):
-        return f"<Performance emp={self.employee_id} score={self.score}>"
+        return f"<{self.nama_pekerjaan}: {self.upah_satuan}>"
+
+class DailyProduction(db.Model):
+    """Catatan Harian Karyawan (Siapa ngerjain apa hari ini)"""
+    __tablename__ = "daily_productions"
+    
+    id = db.Column(db.Integer, primary_key=True)
+    employee_id = db.Column(db.Integer, db.ForeignKey("employees.id"))
+    job_id = db.Column(db.Integer, db.ForeignKey("job_rates.id"))
+    
+    tanggal = db.Column(db.Date, default=datetime.utcnow)
+    jumlah_pcs = db.Column(db.Float, nullable=False) # Berapa banyak yg diselesaikan
+    total_upah = db.Column(db.Float, nullable=False) # jumlah_pcs * upah_satuan
+    
+    status_bayar = db.Column(db.String(20), default="Belum Dibayar") # Belum Dibayar / Sudah Dibayar
+
+    # --- KOLOM BARU UNTUK APPROVAL (ACC) ---
+    status_approval = db.Column(db.String(20), default="Pending") # Pending, Approved, Rejected
+    approved_by = db.Column(db.String(100)) # Nama user yang ACC
+    approved_at = db.Column(db.DateTime)
+
+    employee = db.relationship("Employee", backref="productions")
+    job = db.relationship("JobRate", backref="productions")
 
 
-# ---------- TRANSAKSI KEUANGAN ----------
+# ==========================================
+# 3. ACCOUNTING & FINANCE
+# ==========================================
 class Transaction(db.Model):
     __tablename__ = "transactions"
 
     id = db.Column(db.Integer, primary_key=True)
     date = db.Column(db.Date, default=datetime.utcnow)
-    category = db.Column(db.String(20))
+    category = db.Column(db.String(20)) # income / expense
     description = db.Column(db.String(255))
     source = db.Column(db.String(100))
     account = db.Column(db.String(100))
@@ -103,7 +163,60 @@ class Transaction(db.Model):
         return f"<Transaction {self.category} {self.amount}>"
 
 
-# ---------- MARKETING ----------
+class Invoice(db.Model):
+    __tablename__ = 'invoices'
+
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_no = db.Column(db.String(50), unique=True, nullable=False)
+    date = db.Column(db.Date, default=datetime.utcnow)
+    due_date = db.Column(db.Date)
+    
+    client_name = db.Column(db.String(150), nullable=False)
+    project_desc = db.Column(db.String(255))
+    
+    total_amount = db.Column(db.Float, default=0.0)
+    paid_amount = db.Column(db.Float, default=0.0)
+    status = db.Column(db.String(20), default="Unpaid") # Unpaid, Partial, Paid
+    
+    items = db.Column(db.Text) # JSON string list barang
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def get_remaining(self):
+        return self.total_amount - self.paid_amount
+
+    def __repr__(self):
+        return f"<Invoice {self.invoice_no} - {self.status}>"
+
+
+# ==========================================
+# 4. MARKETING & SALES
+# ==========================================
+class Quotation(db.Model):
+    __tablename__ = 'quotations'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    quote_no = db.Column(db.String(50), unique=True, nullable=False)
+    
+    client_name = db.Column(db.String(100), nullable=False)
+    client_company = db.Column(db.String(100))
+    client_address = db.Column(db.Text)
+    
+    date = db.Column(db.Date, default=datetime.utcnow)
+    valid_until = db.Column(db.Date)
+    
+    subject = db.Column(db.String(200))
+    items = db.Column(db.Text)          # JSON list item
+    total_amount = db.Column(db.Float, default=0.0)
+    
+    notes = db.Column(db.Text)
+    status = db.Column(db.String(20), default='Draft')
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Quote {self.quote_no}>"
+
+
 class MarketingProspect(db.Model):
     __tablename__ = "marketing_prospects"
 
@@ -117,9 +230,6 @@ class MarketingProspect(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     leads = db.relationship("MarketingLead", back_populates="prospect", cascade="all, delete-orphan")
-
-    def __repr__(self):
-        return f"<Prospect {self.client_name}>"
 
 
 class MarketingLead(db.Model):
@@ -135,9 +245,6 @@ class MarketingLead(db.Model):
 
     prospect = db.relationship("MarketingProspect", back_populates="leads")
     projects = db.relationship("MarketingProject", back_populates="lead", cascade="all, delete-orphan")
-
-    def __repr__(self):
-        return f"<Lead {self.product_interest}>"
 
 
 class MarketingProject(db.Model):
@@ -155,9 +262,6 @@ class MarketingProject(db.Model):
     lead = db.relationship("MarketingLead", back_populates="projects")
     followups = db.relationship("MarketingFollowUp", back_populates="project", cascade="all, delete-orphan")
 
-    def __repr__(self):
-        return f"<Project {self.project_name}>"
-
 
 class MarketingFollowUp(db.Model):
     __tablename__ = "marketing_followups"
@@ -172,7 +276,9 @@ class MarketingFollowUp(db.Model):
     project = db.relationship("MarketingProject", back_populates="followups")
 
 
-# ---------- DATA PRODUKSI (Simple) ----------
+# ==========================================
+# 5. PRODUCTION & LOGISTICS
+# ==========================================
 class ProductionRecord(db.Model):
     __tablename__ = "production_records"
 
@@ -188,7 +294,6 @@ class ProductionRecord(db.Model):
     status = db.Column(db.String(20), default="proses")
 
 
-# ---------- PRODUKSI ARTIKEL (Detail) ----------
 class ProductionArticle(db.Model):
     __tablename__ = "production_articles"
 
@@ -212,26 +317,28 @@ class ProductionStep(db.Model):
     tanggal_update = db.Column(db.DateTime, default=datetime.utcnow)
     keterangan = db.Column(db.Text)
 
-    # Kolom detail
+    # Detail Produksi
     nama_toko = db.Column(db.String(100))
     jumlah = db.Column(db.Float)
     warna_bahan = db.Column(db.String(50))
     harga_total = db.Column(db.Float)
     metode_sablon = db.Column(db.String(50))
-    ukuran_data = db.Column(db.JSON) # Perlu support JSON
+    ukuran_data = db.Column(db.JSON) 
     ekspedisi = db.Column(db.String(100))
     harga_cutting = db.Column(db.Float)
     harga_jahit   = db.Column(db.Float)
     satuan = db.Column(db.String(20)) 
     
-    # Kolom tambahan untuk data manual
+    # Manual Input Fields
     jenis_bahan = db.Column(db.String(50))
     ukuran = db.Column(db.String(20))
+    
+    # Flag posted to inventory
+    is_posted = db.Column(db.Boolean, default=False) 
     
     article = db.relationship("ProductionArticle", back_populates="steps")
 
 
-# ---------- PEMBELIAN BAHAN ----------
 class MaterialPurchase(db.Model):
     __tablename__ = 'material_purchases'
     
@@ -244,9 +351,11 @@ class MaterialPurchase(db.Model):
     harga_satuan = db.Column(db.Float, default=0)
     total_harga = db.Column(db.Float, default=0)
     keterangan = db.Column(db.Text)
+    
+    # (BARU) Kolom Bukti Resi
+    bukti_resi = db.Column(db.String(255)) 
 
 
-# ---------- GUDANG / INVENTORY ----------
 class WarehouseItem(db.Model):
     __tablename__ = 'warehouse_items'
     
@@ -263,7 +372,6 @@ class WarehouseItem(db.Model):
         return f"<Stok {self.nama_item}: {self.stok}>"
 
 
-# ---------- PENGIRIMAN / SURAT JALAN ----------
 class DeliveryOrder(db.Model):
     __tablename__ = 'delivery_orders'
 

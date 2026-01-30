@@ -3,15 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ title or "PT Glory Mitra Indo" }}{% endblock %}</title>
+  <title>{% block title %}{{ title or "Cemerlang Bandung Creative" }}{% endblock %}</title>
 
-  <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   
-  <!-- Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   
-  <!-- Google Fonts (Plus Jakarta Sans - Standar BUMN Modern) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -248,7 +245,7 @@
       box-shadow: 0 4px 6px rgba(0,0,0,0.05);
       display: flex;
       align-items: center;
-    }
+      }
     .alert-success { background: #dcfce7; color: #166534; }
     .alert-danger { background: #fee2e2; color: #991b1b; }
     .alert-warning { background: #fef3c7; color: #92400e; }
@@ -274,21 +271,19 @@
 </head>
 <body>
 
-  <!-- SIDEBAR -->
   <nav class="sidebar" id="sidebar">
-    <!-- Header: Logo -->
     <div class="sidebar-header">
-      <a href="{{ url_for('home') }}" class="sidebar-brand">
-        <div class="brand-icon"><i class="bi bi-buildings-fill"></i></div>
-        <span>GLORY MITRA INDO</span>
-      </a>
+  <a href="{{ url_for('home') }}" class="sidebar-brand">
+    <img src="{{ url_for('static', filename='icons/logo cemerlang.png') }}" 
+         alt="Logo Cemerlang" 
+         style="height: 50px; width: auto; margin-right: 8px;">
+         
+    <span style="font-size: 0.95rem; line-height: 1.2;">CEMERLANG<br>EVOLUTION CLOTHS</span>
+    </a>
     </div>
-
-    <!-- Menu Items -->
     <div class="sidebar-menu">
       {% if current_user.is_authenticated %}
         
-        <!-- DASHBOARD -->
         <div class="nav-title">Utama</div>
         <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">
           <i class="bi bi-grid-fill"></i> <span>Dashboard</span>
@@ -297,18 +292,19 @@
           <i class="bi bi-fingerprint"></i> <span>Absensi Karyawan</span>
         </a>
 
-        <!-- MANAJEMEN -->
         {% if current_user.role in ['admin', 'hrd'] %}
         <div class="nav-title">Manajemen</div>
         <a href="{{ url_for('hrd.dashboard') }}" class="nav-link {% if 'hrd.' in request.endpoint %}active{% endif %}">
           <i class="bi bi-people-fill"></i> <span>Human Resources</span>
         </a>
-        <a href="{{ url_for('accounting.dashboard') }}" class="nav-link {% if 'accounting.' in request.endpoint %}active{% endif %}">
+        <a href="{{ url_for('accounting.dashboard') }}" class="nav-link {% if 'accounting.dashboard' in request.endpoint %}active{% endif %}">
           <i class="bi bi-wallet-fill"></i> <span>Accounting & Fin</span>
+        </a>
+        <a href="{{ url_for('accounting.invoice_list') }}" class="nav-link {% if 'accounting.invoice' in request.endpoint %}active{% endif %}">
+          <i class="bi bi-receipt"></i> <span>Invoice & Piutang</span>
         </a>
         {% endif %}
 
-        <!-- OPERASIONAL -->
         <div class="nav-title">Operasional</div>
         <a href="{{ url_for('marketing.marketing_dashboard') }}" class="nav-link {% if 'marketing.' in request.endpoint %}active{% endif %}">
           <i class="bi bi-graph-up-arrow"></i> <span>Marketing</span>
@@ -317,7 +313,6 @@
           <i class="bi bi-gear-wide-connected"></i> <span>Produksi</span>
         </a>
 
-        <!-- LOGISTIK -->
         <div class="nav-title">Logistik & SCM</div>
         <a href="{{ url_for('pembelian.index') }}" class="nav-link {% if 'pembelian.' in request.endpoint %}active{% endif %}">
           <i class="bi bi-cart4"></i> <span>Purchasing</span>
@@ -332,7 +327,6 @@
       {% endif %}
     </div>
 
-    <!-- User Footer -->
     {% if current_user.is_authenticated %}
     <div class="sidebar-footer">
       <div class="user-card">
@@ -351,10 +345,8 @@
     {% endif %}
   </nav>
 
-  <!-- MAIN WRAPPER -->
   <div class="main-wrapper">
     
-    <!-- TOP NAVBAR -->
     <header class="top-navbar">
       <div class="d-flex align-items-center gap-3">
         <button class="btn btn-light d-lg-none" id="toggleSidebar">
@@ -380,10 +372,8 @@
       </div>
     </header>
 
-    <!-- CONTENT AREA -->
     <main class="main-content">
       
-      <!-- Flash Messages -->
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, msg in messages %}
@@ -396,17 +386,15 @@
         {% endif %}
       {% endwith %}
 
-      <!-- Page Content Injection -->
       {% block content %}{% endblock %}
 
     </main>
 
-    <!-- FOOTER -->
     <footer class="footer">
       <div class="container-fluid">
         <div class="row align-items-center">
           <div class="col-md-6 text-md-start mb-2 mb-md-0">
-            <strong>PT Glory Mitra Indo</strong> &copy; {{ now().year }}
+            <strong>Cemerlang Bandung Creative</strong> &copy; {{ now().year }}
           </div>
           <div class="col-md-6 text-md-end">
             Enterprise Resource Planning System <span class="badge bg-secondary rounded-pill ms-1">v2.1 Stable</span>
@@ -417,7 +405,6 @@
 
   </div>
 
-  <!-- JS Bootstrap -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   
   <script>

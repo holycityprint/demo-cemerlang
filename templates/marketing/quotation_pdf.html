@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Penawaran Harga {{ quote.quote_no }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+            @bottom-center {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: 'Helvetica', sans-serif;
+                font-size: 9pt;
+                color: #94a3b8;
+            }
+        }
+        
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            color: #1e293b;
+            font-size: 10pt;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* HEADER */
+        .header {
+            width: 100%;
+            border-bottom: 3px solid #0f172a;
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 24pt;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #0f172a;
+            letter-spacing: 1px;
+        }
+        .brand span {
+            display: block;
+            font-size: 9pt;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 5px;
+        }
+        .company-info {
+            text-align: right;
+            font-size: 9pt;
+            color: #475569;
+            line-height: 1.4;
+        }
+
+        /* INFO SECTION (TO & META) */
+        .info-container {
+            width: 100%;
+            margin-bottom: 40px;
+        }
+        .client-info {
+            float: left;
+            width: 55%;
+        }
+        .meta-info {
+            float: right;
+            width: 40%;
+            text-align: right;
+        }
+        
+        .section-title {
+            font-size: 8pt;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: bold;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+        .client-name {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #0f172a;
+            margin: 0;
+        }
+        .client-address {
+            font-size: 10pt;
+            color: #334155;
+            margin-top: 5px;
+            max-width: 300px;
+        }
+
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .meta-table td {
+            padding: 4px 0;
+        }
+        .meta-label {
+            color: #64748b;
+            font-weight: 600;
+            text-align: left;
+        }
+        .meta-val {
+            font-weight: bold;
+            color: #0f172a;
+            text-align: right;
+        }
+
+        /* LETTER OPENER */
+        .opener {
+            clear: both;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+        .subject {
+            font-weight: bold;
+            font-size: 11pt;
+            margin-bottom: 15px;
+            color: #0f172a;
+        }
+
+        /* ITEM TABLE */
+        .table-container {
+            margin-bottom: 30px;
+        }
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table.items th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 8pt;
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 2px solid #cbd5e1;
+        }
+        table.items td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #334155;
+        }
+        table.items tr:last-child td {
+            border-bottom: 2px solid #0f172a;
+        }
+        
+        .col-center { text-align: center; }
+        .col-right { text-align: right; }
+        .font-mono { font-family: 'Courier New', Courier, monospace; font-weight: bold; }
+
+        /* TOTAL SECTION */
+        .total-section {
+            width: 40%;
+            float: right;
+            margin-top: 10px;
+        }
+        .total-row {
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+        }
+        .total-row.grand {
+            border-top: 2px solid #0f172a;
+            border-bottom: none;
+            font-size: 12pt;
+            font-weight: 800;
+            color: #0f172a;
+            padding-top: 15px;
+        }
+        
+        /* TERMS & SIGNATURE */
+        .footer {
+            clear: both;
+            margin-top: 60px;
+            page-break-inside: avoid;
+        }
+        .terms-box {
+            background-color: #f8fafc;
+            border-left: 4px solid #0f172a;
+            padding: 15px 20px;
+            font-size: 9pt;
+            color: #475569;
+            margin-bottom: 50px;
+        }
+        .terms-title {
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 8pt;
+            margin-bottom: 8px;
+            color: #0f172a;
+        }
+        
+        .signature-area {
+            float: right;
+            width: 250px;
+            text-align: center;
+        }
+        .sign-line {
+            margin-top: 70px;
+            border-top: 1px solid #0f172a;
+            padding-top: 5px;
+            font-weight: bold;
+        }
+
+        /* Utility for clearing floats */
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <table style="width: 100%;">
+            <tr>
+                <td style="vertical-align: top;">
+                    <div class="brand">
+                        <h1>Cemerlang</h1>
+                        <span>Evolution Cloths</span>
+                    </div>
+                </td>
+                <td style="vertical-align: top; text-align: right;">
+                    <div class="company-info">
+                        <strong>Cemerlang Bandung Creative</strong><br>
+                        Jl. Industri Raya No. 88, Bandung 40286<br>
+                        Jawa Barat, Indonesia<br>
+                        sales@cemerlang.co.id | (022) 555-8888
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="info-container clearfix">
+        <div class="client-info">
+            <div class="section-title">DITUJUKAN KEPADA:</div>
+            <div class="client-name">{{ quote.client_company or quote.client_name }}</div>
+            {% if quote.client_company %}
+                <div style="font-size: 10pt; margin-top:2px;">Attn: {{ quote.client_name }}</div>
+            {% endif %}
+            <div class="client-address">
+                {{ quote.client_address or 'Alamat tidak terlampir' }}
+            </div>
+        </div>
+
+        <div class="meta-info">
+            <div class="section-title" style="text-align: right;">DETAIL PENAWARAN</div>
+            <table class="meta-table" align="right">
+                <tr>
+                    <td class="meta-label">Nomor:</td>
+                    <td class="meta-val">{{ quote.quote_no }}</td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Tanggal:</td>
+                    <td class="meta-val">{{ quote.date.strftime('%d %b %Y') }}</td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Berlaku Sampai:</td>
+                    <td class="meta-val" style="color: #ef4444;">{{ quote.valid_until.strftime('%d %b %Y') }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="opener">
+        <div class="subject">Perihal: {{ quote.subject }}</div>
+        <p>Dengan hormat,<br>
+        Berdasarkan kebutuhan Bapak/Ibu, berikut kami sampaikan penawaran harga resmi dengan rincian sebagai berikut:</p>
+    </div>
+
+    <div class="table-container">
+        <table class="items">
+            <thead>
+                <tr>
+                    <th width="5%">No</th>
+                    <th width="50%">Deskripsi Item / Layanan</th>
+                    <th width="10%" class="col-center">Qty</th>
+                    <th width="15%" class="col-right">Harga Satuan</th>
+                    <th width="20%" class="col-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items_data %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                    </td>
+                    <td class="col-center">{{ "{:,.0f}".format(item.qty) }}</td>
+                    <td class="col-right font-mono">Rp {{ "{:,.0f}".format(item.price) }}</td>
+                    <td class="col-right font-mono">Rp {{ "{:,.0f}".format(item.total) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="clearfix">
+        <div class="total-section">
+            <table style="width: 100%;">
+                <tr>
+                    <td style="padding: 5px 0; font-weight: bold; color: #64748b;">Subtotal</td>
+                    <td style="padding: 5px 0; text-align: right; font-weight: bold;">Rp {{ "{:,.0f}".format(quote.total_amount) }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 0; border-top: 2px solid #0f172a; font-size: 12pt; font-weight: 800; color: #0f172a;">GRAND TOTAL</td>
+                    <td style="padding: 15px 0; border-top: 2px solid #0f172a; text-align: right; font-size: 12pt; font-weight: 800; color: #0f172a;">Rp {{ "{:,.0f}".format(quote.total_amount) }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="terms-box">
+            <div class="terms-title">SYARAT & KETENTUAN:</div>
+            <div style="white-space: pre-wrap; line-height: 1.6;">{{ quote.notes or '1. Harga belum termasuk PPN 11%.\n2. Pembayaran DP minimal 50% di muka.\n3. Penawaran ini tidak mengikat sebelum diterbitkannya PO (Purchase Order).' }}</div>
+        </div>
+
+        <div class="clearfix">
+            <div class="signature-area">
+                <p>Hormat Kami,<br>Cemerlang Bandung Creative</p>
+                <div class="sign-line">Bagian Marketing</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,73 +1,296 @@
 {% extends "base.html" %}
+{% block title %}Dashboard Marketing{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-  <h3>📈 Dashboard Marketing</h3>
-  <p>Halo {{ current_user.username }}, ini area Marketing.</p>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <div class="row">
-    <div class="col-md-4">
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <h5 class="card-title">Total Leads</h5>
-          <p class="display-6">{{ leads|length if leads else 0 }}</p>
-          <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addProspectModal">
-            <i class="bi bi-plus-circle"></i> Tambah Prospek
-          </button>
+<style>
+    /* Styling Kartu Statistik */
+    .stat-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05) !important;
+    }
+    .border-blue { border-left-color: #3b82f6; }
+    .border-purple { border-left-color: #8b5cf6; }
+    .border-green { border-left-color: #10b981; }
+    .border-orange { border-left-color: #f59e0b; }
+
+    .icon-shape {
+        width: 48px; height: 48px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 12px;
+        font-size: 1.5rem;
+    }
+</style>
+
+<div class="container-fluid px-4 py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-0">Marketing Overview</h3>
+            <p class="text-muted small mb-0">Pantau performa penjualan dan status penawaran.</p>
         </div>
-      </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('marketing.add_quotation') }}" class="btn btn-primary fw-bold shadow-sm">
+                <i class="bi bi-file-earmark-plus me-1"></i> Buat Penawaran Baru
+            </a>
+            <button class="btn btn-outline-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalAddProspect">
+                <i class="bi bi-person-plus-fill me-1"></i> Tambah Prospek
+            </button>
+        </div>
     </div>
 
-    <div class="col-md-8">
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <h5 class="card-title">Informasi Campaign</h5>
-          <p>Data campaign dan progress-nya akan ditampilkan di sini 📊</p>
-          <a href="{{ url_for('marketing.marketing_campaigns') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-megaphone"></i> Kelola Campaign
-          </a>
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card border-blue shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Total Prospek</h6>
+                            <h2 class="fw-bold text-dark mb-0">{{ total_prospects }}</h2>
+                        </div>
+                        <div class="icon-shape bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-people"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card border-purple shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Leads Aktif</h6>
+                            <h2 class="fw-bold text-dark mb-0">{{ total_leads }}</h2>
+                        </div>
+                        <div class="icon-shape bg-purple bg-opacity-10 text-purple" style="background-color: #f3e8ff; color: #7e22ce;">
+                            <i class="bi bi-funnel"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card border-orange shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Penawaran Dibuat</h6>
+                            <h2 class="fw-bold text-dark mb-0">{{ total_quotes }}</h2>
+                        </div>
+                        <div class="icon-shape bg-warning bg-opacity-10 text-warning">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card border-green shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Project Deal</h6>
+                            <h2 class="fw-bold text-dark mb-0">{{ total_projects }}</h2>
+                        </div>
+                        <div class="icon-shape bg-success bg-opacity-10 text-success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
+
+    <div class="row g-4">
+        
+        <div class="col-lg-8">
+            
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 fw-bold text-dark"><i class="bi bi-file-earmark-text me-2 text-warning"></i>Daftar Penawaran Terbaru</h6>
+                    <a href="{{ url_for('marketing.quotations') }}" class="btn btn-sm btn-light text-primary fw-bold">Lihat Semua</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">No. Quote</th>
+                                <th>Klien / Perusahaan</th>
+                                <th>Tanggal</th>
+                                <th class="text-end">Total Nilai</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center pe-4">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in recent_quotes %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-primary">{{ q.quote_no }}</td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ q.client_name }}</div>
+                                    <small class="text-muted">{{ q.client_company or '-' }}</small>
+                                </td>
+                                <td class="small text-muted">{{ q.date.strftime('%d/%m/%Y') }}</td>
+                                <td class="text-end fw-bold">Rp {{ "{:,.0f}".format(q.total_amount) }}</td>
+                                <td class="text-center">
+                                    {% if q.status == 'Sent' %}
+                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning rounded-pill">Terkirim</span>
+                                    {% elif q.status == 'Accepted' %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill">Disetujui</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary rounded-pill">{{ q.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center pe-4">
+                                    <a href="{{ url_for('marketing.print_quotation', id=q.id) }}" target="_blank" class="btn btn-sm btn-light border text-danger" title="Download PDF">
+                                        <i class="bi bi-file-pdf-fill"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">Belum ada penawaran dibuat.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-dark"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Analisa Pipeline (Leads)</h6>
+                </div>
+                <div class="card-body">
+                    <div style="height: 250px;">
+                        <canvas id="leadStageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-lg-4">
+            
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 fw-bold text-dark"><i class="bi bi-stopwatch me-2 text-primary"></i>Leads Masuk</h6>
+                    <a href="{{ url_for('marketing.marketing_leads') }}" class="small text-decoration-none">Lihat Semua</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for lead in recent_leads %}
+                    <div class="list-group-item px-3 py-3 border-bottom-0">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <h6 class="mb-0 fw-bold text-dark">{{ lead.prospect.client_name }}</h6>
+                            <span class="badge bg-info bg-opacity-10 text-info border border-info rounded-pill" style="font-size: 0.65rem;">{{ lead.stage }}</span>
+                        </div>
+                        <p class="small text-muted mb-1 text-truncate">{{ lead.product_interest }}</p>
+                        <small class="text-muted" style="font-size: 0.7rem;">
+                            <i class="bi bi-clock me-1"></i> {{ lead.created_at.strftime('%d %b %Y') }}
+                        </small>
+                    </div>
+                    {% else %}
+                    <div class="p-4 text-center text-muted small">Belum ada data leads.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-lightbulb me-2"></i>Tips Sales</h5>
+                    <ul class="small mb-0 ps-3" style="line-height: 1.6;">
+                        <li class="mb-2">Gunakan tombol <strong>"Buat Penawaran Baru"</strong> di atas untuk membuat dokumen PDF resmi.</li>
+                        <li class="mb-2">Pantau status penawaran di tabel utama. Follow-up klien jika status masih "Terkirim" lebih dari 3 hari.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
 </div>
 
-<!-- 🔹 Modal Tambah Prospek -->
-<div class="modal fade" id="addProspectModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form action="{{ url_for('marketing.add_prospect') }}" method="POST">
-        <div class="modal-header">
-          <h5 class="modal-title">Tambah Prospek Baru</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<div class="modal fade" id="modalAddProspect" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Tambah Prospek Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('marketing.add_prospect') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nama Klien / CP</label>
+                        <input type="text" name="client_name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nama Perusahaan (Opsional)</label>
+                        <input type="text" name="company" class="form-control">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">No. Telp / WA</label>
+                            <input type="text" name="contact" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Sumber</label>
+                            <select name="source" class="form-select">
+                                <option value="Instagram">Instagram</option>
+                                <option value="Website">Website</option>
+                                <option value="Referral">Referral</option>
+                                <option value="Walk-in">Walk-in</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Simpan Data</button>
+                </div>
+            </form>
         </div>
-        <div class="modal-body">
-          <div class="mb-2">
-            <label>Nama Klien</label>
-            <input type="text" name="client_name" class="form-control" required>
-          </div>
-          <div class="mb-2">
-            <label>Perusahaan</label>
-            <input type="text" name="company" class="form-control">
-          </div>
-          <div class="mb-2">
-            <label>No. Kontak</label>
-            <input type="text" name="contact" class="form-control">
-          </div>
-          <div class="mb-2">
-            <label>Email</label>
-            <input type="email" name="email" class="form-control">
-          </div>
-          <div class="mb-2">
-            <label>Sumber</label>
-            <input type="text" name="source" class="form-control" placeholder="Instagram, Website, Referensi, dll">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-          <button class="btn btn-primary" type="submit">Simpan</button>
-        </div>
-      </form>
     </div>
-  </div>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const ctx = document.getElementById('leadStageChart').getContext('2d');
+        
+        // Data dari Python (Jinja2)
+        const labels = {{ stage_labels | tojson }};
+        const dataValues = {{ stage_data | tojson }};
+
+        const finalLabels = labels.length > 0 ? labels : ['Baru', 'Negosiasi', 'Deal', 'Batal'];
+        const finalData = labels.length > 0 ? dataValues : [0, 0, 0, 0];
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: finalLabels,
+                datasets: [{
+                    label: 'Jumlah Leads',
+                    data: finalData,
+                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'],
+                    borderRadius: 4,
+                    barPercentage: 0.5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, grid: { display: true, drawBorder: false } }, x: { grid: { display: false } } }
+            }
+        });
+    });
+</script>
 {% endblock %}

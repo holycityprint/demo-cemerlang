@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
 
-<!-- Font Premium -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 
 <style>
@@ -19,27 +18,26 @@
 <div class="container py-4 form-container">
   <div class="text-center mb-4">
     <h2 class="page-title">Input Pembelian Bahan</h2>
-    <p class="text-muted">Data yang diinput akan otomatis menambah stok di Gudang yang dipilih.</p>
+    <p class="text-muted">Data akan otomatis masuk ke <b>Stok Gudang</b> dan <b>Laporan Keuangan</b>.</p>
   </div>
 
   <div class="card-form">
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
       
       <div class="section-title">Lokasi & Barang</div>
       <div class="row g-4 mb-4">
-        <!-- PILIH GUDANG TUJUAN (BARU) -->
+        
         <div class="col-12">
           <div class="p-3 bg-light border rounded">
-            <label class="form-label text-primary mb-2"><i class="bi bi-geo-alt-fill me-1"></i> Simpan ke Gudang:</label>
+            <label class="form-label text-primary mb-2"><i class="bi bi-geo-alt-fill me-1"></i> Simpan Stok ke Gudang:</label>
             <select name="lokasi_tujuan" class="form-select fw-bold">
-              <option value="Gudang Utama" selected>Gudang Utama (PT Glory)</option>
+              <option value="Gudang Utama" selected>Gudang Utama (PT Cemerlang Bandung Creative)</option>
               <option value="Gudang Episode">Gudang 2 (Episode)</option>
               <option value="Gudang Cargo FO">Gudang 3 (Cargo FO)</option>
             </select>
           </div>
         </div>
 
-        <!-- Detail Bahan -->
         <div class="col-md-6">
           <label class="form-label">Nama Bahan / Item</label>
           <input type="text" name="nama_bahan" class="form-control" placeholder="Contoh: Kain Combed 30s Hitam" required>
@@ -50,9 +48,9 @@
         </div>
       </div>
 
-      <div class="section-title">Jumlah & Harga</div>
+      <div class="section-title">Transaksi Keuangan</div>
       <div class="row g-4">
-        <!-- Kuantitas -->
+        
         <div class="col-md-6">
           <label class="form-label">Jumlah Beli</label>
           <input type="number" step="any" name="jumlah" class="form-control" placeholder="0" required>
@@ -69,14 +67,32 @@
           </select>
         </div>
 
-        <!-- Harga -->
-        <div class="col-md-12">
+        <div class="col-md-6">
           <label class="form-label">Harga Satuan (Rp)</label>
           <div class="input-group">
             <span class="input-group-text bg-light border-end-0">Rp</span>
             <input type="number" name="harga_satuan" class="form-control border-start-0" placeholder="0">
           </div>
-          <small class="text-muted fst-italic">* Total harga akan dihitung otomatis oleh sistem.</small>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success"><i class="bi bi-wallet2 me-1"></i> Bayar Menggunakan:</label>
+          <select name="akun_pembayaran" class="form-select" required>
+            <option value="Kas Tunai" selected>Kas Tunai (Petty Cash)</option>
+            <option value="Bank BCA">Transfer Bank BCA</option>
+            <option value="Bank Mandiri">Transfer Bank Mandiri</option>
+            <option value="Bank BNI">Transfer Bank BNI</option>
+            <option value="Kartu Kredit">Kartu Kredit Perusahaan</option>
+          </select>
+          <small class="text-muted" style="font-size: 0.7rem;">*Pilih sumber dana untuk dicatat di laporan keuangan.</small>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label fw-bold">Upload Foto Resi / Nota</label>
+            <div class="input-group">
+                <input type="file" name="bukti_resi" class="form-control" accept="image/*,application/pdf">
+                <span class="input-group-text bg-light"><i class="bi bi-camera"></i></span>
+            </div>
+            <small class="text-muted" style="font-size: 0.75rem;">Format: JPG, PNG, PDF (Maks 2MB)</small>
         </div>
 
         <div class="col-12">
@@ -90,7 +106,7 @@
       <div class="d-flex justify-content-end gap-3">
         <a href="{{ url_for('pembelian.index') }}" class="btn btn-light border text-secondary fw-bold px-4">Batal</a>
         <button type="submit" class="btn-save">
-          <i class="bi bi-box-arrow-in-down me-2"></i>Simpan Stok
+          <i class="bi bi-save me-2"></i>Simpan & Catat Keuangan
         </button>
       </div>
     </form>

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Edit Invoice{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-primary">Edit Invoice #{{ invoice.invoice_no }}</h5>
+            <span class="badge bg-{{ 'success' if invoice.status == 'Paid' else 'secondary' }}">{{ invoice.status }}</span>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Nama Klien</label>
+                        <input type="text" name="client_name" class="form-control" value="{{ invoice.client_name }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Project</label>
+                        <input type="text" name="project_desc" class="form-control" value="{{ invoice.project_desc }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Tanggal</label>
+                        <input type="date" name="date" class="form-control" value="{{ invoice.date.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Jatuh Tempo</label>
+                        <input type="date" name="due_date" class="form-control" value="{{ invoice.due_date.strftime('%Y-%m-%d') if invoice.due_date else '' }}">
+                    </div>
+                </div>
+
+                <div class="table-responsive mb-3 border rounded">
+                    <table class="table table-borderless table-hover mb-0" id="invoiceTable">
+                        <thead class="bg-light border-bottom">
+                            <tr>
+                                <th width="40%">Deskripsi Item</th>
+                                <th width="15%" class="text-center">Qty</th>
+                                <th width="20%">Harga Satuan (Rp)</th>
+                                <th width="20%" class="text-end">Total (Rp)</th>
+                                <th width="5%"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoiceBody">
+                            {% if items_list|length > 0 %}
+                                {% for item in items_list %}
+                                <tr>
+                                    <td><input type="text" name="item_name[]" class="form-control" value="{{ item.name }}" required></td>
+                                    <td><input type="number" name="qty[]" class="form-control text-center qty" value="{{ item.qty }}" min="1" oninput="calcTotal()"></td>
+                                    <td><input type="number" name="price[]" class="form-control price" value="{{ item.price }}" oninput="calcTotal()"></td>
+                                    <td><input type="text" class="form-control text-end total bg-light" value="{{ item.total }}" readonly></td>
+                                    <td><button type="button" class="btn btn-sm text-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td><input type="text" name="item_name[]" class="form-control" placeholder="Nama Barang/Jasa"></td>
+                                    <td><input type="number" name="qty[]" class="form-control text-center qty" value="1" min="1" oninput="calcTotal()"></td>
+                                    <td><input type="number" name="price[]" class="form-control price" value="0" oninput="calcTotal()"></td>
+                                    <td><input type="text" class="form-control text-end total bg-light" readonly></td>
+                                    <td><button type="button" class="btn btn-sm text-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="btn btn-outline-primary btn-sm mb-4" onclick="addRow()">
+                    <i class="bi bi-plus-lg"></i> Tambah Baris
+                </button>
+
+                <div class="row justify-content-end border-top pt-3">
+                    <div class="col-md-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="fw-bold">Total Tagihan:</span>
+                            <h5 class="fw-bold text-primary" id="grandTotal">Rp 0</h5>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-muted">Sudah Dibayar (Manual)</label>
+                            <input type="number" name="paid_amount" class="form-control text-end" value="{{ invoice.paid_amount }}">
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary fw-bold">Simpan Perubahan</button>
+                            <a href="{{ url_for('accounting.invoice_list') }}" class="btn btn-light border">Batal</a>
+                        </div>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calcTotal() {
+        let grandTotal = 0;
+        document.querySelectorAll('#invoiceBody tr').forEach(row => {
+            const qty = parseFloat(row.querySelector('.qty').value) || 0;
+            const price = parseFloat(row.querySelector('.price').value) || 0;
+            const total = qty * price;
+            row.querySelector('.total').value = total.toLocaleString('id-ID');
+            grandTotal += total;
+        });
+        document.getElementById('grandTotal').innerText = "Rp " + grandTotal.toLocaleString('id-ID');
+    }
+
+    function addRow() {
+        const row = `<tr>
+            <td><input type="text" name="item_name[]" class="form-control" placeholder="Nama Barang"></td>
+            <td><input type="number" name="qty[]" class="form-control text-center qty" value="1" min="1" oninput="calcTotal()"></td>
+            <td><input type="number" name="price[]" class="form-control price" placeholder="0" oninput="calcTotal()"></td>
+            <td><input type="text" class="form-control text-end total bg-light" readonly></td>
+            <td><button type="button" class="btn btn-sm text-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+        </tr>`;
+        document.getElementById('invoiceBody').insertAdjacentHTML('beforeend', row);
+    }
+
+    function removeRow(btn) {
+        btn.closest('tr').remove();
+        calcTotal();
+    }
+
+    document.addEventListener("DOMContentLoaded", calcTotal);
+</script>
+{% endblock %}

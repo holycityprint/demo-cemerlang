@@ -1,347 +1,361 @@
 {% extends "base.html" %}
+
+{% block title %}Update Tahap Produksi{% endblock %}
+
 {% block content %}
-
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-
-<style>
-  .nav-pills .nav-link { color: #64748b; font-weight: 600; border-radius: 8px; padding: 8px 16px; }
-  .nav-pills .nav-link.active { background-color: #0f172a; color: #fff; }
-  .card-option { border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; background: #f8fafc; margin-top: 15px; }
-  .form-label { font-size: 0.85rem; font-weight: 600; color: #334155; }
-  /* Style tambahan untuk tabel dinamis */
-  .table-kaos td { vertical-align: middle; padding: 5px; }
-  .btn-remove { color: #ef4444; cursor: pointer; }
-  .btn-remove:hover { color: #b91c1c; }
-</style>
-
-<h3 class="fw-bold text-primary mb-3">
-  Edit Tahap: 
-  {% if step.tahap == 'Pembelian Bahan' %}Pemakaian Bahan{% else %}{{ step.tahap }}{% endif %}
-</h3>
-
-<form method="POST" class="col-md-8">
-
-  {# =================== PEMAKAIAN BAHAN (REVISI) =================== #}
-  {% if step.tahap == 'Pembelian Bahan' or step.tahap == 'Pemakaian Bahan' %}
-  
-  {% if step.is_posted %}
-    <!-- Tampilan Jika Stok Sudah Diambil -->
-    <div class="alert alert-success shadow-sm">
-      <div class="d-flex align-items-center">
-        <i class="bi bi-check-circle-fill fs-4 me-3"></i>
-        <div>
-          <h6 class="fw-bold mb-1">Stok Gudang Berhasil Diambil</h6>
-          <span class="small">Jumlah: {{ step.jumlah }} {{ step.satuan }} | Item: {{ step.warna_bahan }}</span>
-        </div>
-      </div>
-    </div>
-  {% else %}
-    
-    <!-- TAB PILIHAN -->
-    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-      <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="pills-kain-tab" data-bs-toggle="pill" data-bs-target="#pills-kain" type="button" role="tab" onclick="setSumber('kain_gudang')">
-          <i class="bi bi-scissors me-1"></i> Ambil Kain (Roll/Kg)
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link" id="pills-kaos-tab" data-bs-toggle="pill" data-bs-target="#pills-kaos" type="button" role="tab" onclick="setSumber('kaos_gudang')">
-          <i class="bi bi-box-seam me-1"></i> Ambil Kaos Polos (Multi Ukuran)
-        </button>
-      </li>
-    </ul>
-
-    <!-- Input Hidden untuk menyimpan pilihan tab -->
-    <input type="hidden" name="sumber_bahan" value="kain_gudang" id="input_sumber">
-
-    <div class="tab-content" id="pills-tabContent">
-      
-      <!-- TAB 1: AMBIL KAIN (ROLL/KG/METER) -->
-      <div class="tab-pane fade show active" id="pills-kain" role="tabpanel">
-        <div class="card-option border-primary bg-white">
-          <div class="alert alert-info small py-2 mb-3">
-            <i class="bi bi-info-circle me-1"></i> Pilih stok kain. Tentukan jumlah dalam Roll, Kg, atau Meter.
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label">Pilih Bahan Baku (Kain)</label>
-            <select name="warehouse_item_id" class="form-select">
-              <option value="" disabled selected>-- Pilih Stok Kain --</option>
-              {% for item in stok_gudang %}
-                <option value="{{ item.id }}">{{ item.nama_item }} (Sisa: {{ item.stok }} {{ item.satuan }})</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label">Jumlah Pemakaian</label>
-              <input type="number" step="any" name="jumlah_ambil" class="form-control" placeholder="0" id="input_kain_jumlah">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Satuan</label>
-              <select name="satuan_pakai" class="form-select">
-                <option value="Kg">Kilogram (Kg)</option>
-                <option value="Roll">Roll</option>
-                <option value="Meter">Meter</option>
-                <option value="Yard">Yard</option>
-              </select>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Detail Warna</label>
-              <input type="text" name="detail_warna" class="form-control" placeholder="Cth: Hitam Jetblack">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: AMBIL KAOS POLOS (MULTI SIZE) -->
-      <div class="tab-pane fade" id="pills-kaos" role="tabpanel">
-        <div class="card-option border-success bg-white">
-          <div class="alert alert-success small py-2 mb-3 bg-opacity-10 text-success border-success">
-            <i class="bi bi-info-circle me-1"></i> Tambahkan detail ukuran dan jumlah kaos yang diambil.
-          </div>
-
-          <!-- Header: Stok & Warna -->
-          <div class="row g-3 mb-3">
-            <div class="col-md-8">
-              <label class="form-label">Pilih Stok Kaos Polos</label>
-              <select name="warehouse_item_id_kaos" class="form-select">
-                <option value="" disabled selected>-- Pilih Stok Kaos --</option>
-                {% for item in stok_gudang %}
-                  <option value="{{ item.id }}">{{ item.nama_item }} (Sisa: {{ item.stok }} {{ item.satuan }})</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Warna Bahan</label>
-              <input type="text" name="detail_warna_kaos" class="form-control" placeholder="Warna Kaos">
-            </div>
-          </div>
-
-          <!-- Area Input Dinamis -->
-          <div class="bg-light p-3 rounded border mb-3">
-            <label class="form-label mb-2">Rincian Ukuran & Jumlah</label>
-            <table class="table table-borderless table-sm table-kaos mb-0">
-              <thead>
-                <tr class="text-muted small">
-                  <th width="40%">Ukuran</th>
-                  <th width="40%">Jumlah (Pcs)</th>
-                  <th width="20%"></th>
-                </tr>
-              </thead>
-              <tbody id="kaos-tbody">
-                <!-- Baris Pertama (Default) -->
-                <tr>
-                  <td>
-                    <select name="kaos_ukuran[]" class="form-select form-select-sm">
-                      <option value="S">S</option>
-                      <option value="M">M</option>
-                      <option value="L">L</option>
-                      <option value="XL">XL</option>
-                      <option value="XXL">XXL</option>
-                      <option value="All Size">All Size</option>
-                    </select>
-                  </td>
-                  <td>
-                    <input type="number" name="kaos_jumlah[]" class="form-control form-control-sm kaos-qty" placeholder="0" oninput="hitungTotalKaos()">
-                  </td>
-                  <td></td> <!-- Tombol hapus tidak ada di baris pertama -->
-                </tr>
-              </tbody>
-            </table>
+<div class="container-fluid px-4 py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
             
-            <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="tambahBarisKaos()">
-              <i class="bi bi-plus-circle"></i> Tambah Ukuran
-            </button>
-          </div>
+            <div class="card shadow-sm border-0 mb-4 rounded-3 overflow-hidden">
+                <div class="card-header bg-white py-3 border-bottom border-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1 fw-bold text-primary">
+                                <i class="bi bi-pencil-square me-2"></i>Update Tahap: {{ step.tahap }}
+                            </h5>
+                            <span class="badge bg-light text-secondary border">Artikel: {{ step.article.nama_artikel }}</span>
+                        </div>
+                        <a href="{{ url_for('produksi.detail_artikel', artikel_id=step.article_id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                            <i class="bi bi-arrow-left me-1"></i> Kembali
+                        </a>
+                    </div>
+                </div>
 
-          <!-- Total Kalkulasi Otomatis -->
-          <div class="row g-3 align-items-center justify-content-end">
-            <div class="col-auto">
-              <span class="fw-bold text-muted">Total Ambil (Pcs):</span>
-            </div>
-            <div class="col-md-3">
-              <!-- Input ini readonly, digunakan agar backend menerima total 'jumlah_ambil' -->
-              <input type="number" name="jumlah_ambil_kaos" id="total_ambil_kaos" class="form-control fw-bold text-end bg-light" readonly value="0">
-            </div>
-          </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        
+                        <div class="row mb-4 align-items-center bg-light p-3 rounded-3 border border-light mx-0">
+                            <div class="col-md-3">
+                                <label class="fw-bold text-dark mb-0">Status Pengerjaan</label>
+                            </div>
+                            <div class="col-md-9">
+                                <select name="status" class="form-select border-0 shadow-none bg-white fw-medium">
+                                    <option value="proses" {% if step.status == 'proses' %}selected{% endif %} class="text-warning">⏳ Sedang Proses</option>
+                                    <option value="selesai" {% if step.status == 'selesai' %}selected{% endif %} class="text-success">✅ Selesai</option>
+                                </select>
+                            </div>
+                        </div>
 
+                        {% if step.tahap in ['Pemakaian Bahan', 'Pembelian Bahan'] %}
+                            <div class="card border-0 shadow-sm mb-4">
+                                <div class="card-body p-0">
+                                    
+                                    {% if step.is_posted %}
+                                        <div class="alert alert-success d-flex align-items-center m-0 rounded-3 border-0 bg-success bg-opacity-10 text-success">
+                                            <i class="bi bi-check-circle-fill fs-3 me-3"></i>
+                                            <div>
+                                                <h6 class="fw-bold mb-1">Stok Sudah Terpotong</h6>
+                                                <div class="small opacity-75">
+                                                    Anda tidak bisa mengubah jumlah pengambilan bahan lagi. Silakan update keterangan jika perlu.
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <ul class="nav nav-tabs nav-fill mb-4" id="pills-tab" role="tablist">
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link active fw-bold py-3" id="pills-kain-tab" data-bs-toggle="pill" data-bs-target="#pills-kain" type="button" role="tab" onclick="setSumber('kain_gudang')">
+                                                    <i class="bi bi-scissors me-2"></i>Ambil Kain (Roll/Kg)
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link fw-bold py-3" id="pills-kaos-tab" data-bs-toggle="pill" data-bs-target="#pills-kaos" type="button" role="tab" onclick="setSumber('kaos_gudang')">
+                                                    <i class="bi bi-box-seam me-2"></i>Ambil Kaos Polos
+                                                </button>
+                                            </li>
+                                        </ul>
+
+                                        <input type="hidden" name="sumber_bahan" value="kain_gudang" id="input_sumber">
+
+                                        <div class="tab-content" id="pills-tabContent">
+                                            
+                                            <div class="tab-pane fade show active px-3" id="pills-kain" role="tabpanel">
+                                                <div class="alert alert-info small border-0 bg-info bg-opacity-10 text-info mb-4">
+                                                    <i class="bi bi-info-circle-fill me-2"></i> Pilih stok kain dari gudang. Sistem otomatis mengurangi stok saat disimpan.
+                                                </div>
+                                                
+                                                <div class="mb-4">
+                                                    <label class="form-label small text-uppercase text-muted fw-bold">Pilih Stok Kain</label>
+                                                    <select name="warehouse_item_id" class="form-select form-select-lg bg-light border-0">
+                                                        <option value="" disabled selected>-- Pilih Kain Tersedia --</option>
+                                                        {% for item in stok_gudang %}
+                                                            <option value="{{ item.id }}">{{ item.nama_item }} | Sisa: {{ item.stok }} {{ item.satuan }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small text-muted">Jumlah Ambil</label>
+                                                        <div class="input-group">
+                                                            <input type="number" step="0.01" name="jumlah_ambil" class="form-control" placeholder="0" id="input_kain_jumlah">
+                                                            <span class="input-group-text bg-white text-muted">Qty</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small text-muted">Detail Warna (Opsional)</label>
+                                                        <input type="text" name="detail_warna" class="form-control" placeholder="Contoh: Merah Maroon">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="tab-pane fade px-3" id="pills-kaos" role="tabpanel">
+                                                <div class="alert alert-success small border-0 bg-success bg-opacity-10 text-success mb-4">
+                                                    <i class="bi bi-info-circle-fill me-2"></i> Masukkan rincian ukuran kaos polos yang diambil dari gudang.
+                                                </div>
+
+                                                <div class="row g-3 mb-4">
+                                                    <div class="col-md-8">
+                                                        <label class="form-label small text-uppercase text-muted fw-bold">Pilih Stok Kaos</label>
+                                                        <select name="warehouse_item_id_kaos" class="form-select bg-light border-0">
+                                                            <option value="" disabled selected>-- Pilih Kaos Tersedia --</option>
+                                                            {% for item in stok_gudang %}
+                                                                <option value="{{ item.id }}">{{ item.nama_item }} | Sisa: {{ item.stok }} {{ item.satuan }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label small text-uppercase text-muted fw-bold">Warna</label>
+                                                        <input type="text" name="detail_warna_kaos" class="form-control bg-light border-0" placeholder="Warna Kaos">
+                                                    </div>
+                                                </div>
+
+                                                <div class="table-responsive border rounded-3 mb-3">
+                                                    <table class="table table-borderless mb-0 align-middle">
+                                                        <thead class="bg-light border-bottom">
+                                                            <tr>
+                                                                <th class="ps-3" style="width: 40%;">Ukuran</th>
+                                                                <th style="width: 40%;">Jumlah (Pcs)</th>
+                                                                <th class="text-end pe-3" style="width: 20%;">Aksi</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="kaos-tbody">
+                                                            <tr>
+                                                                <td class="ps-3">
+                                                                    <select name="kaos_ukuran[]" class="form-select form-select-sm border-0 bg-light">
+                                                                        <option value="S">S</option><option value="M">M</option><option value="L">L</option>
+                                                                        <option value="XL">XL</option><option value="XXL">XXL</option><option value="All Size">All Size</option>
+                                                                    </select>
+                                                                </td>
+                                                                <td>
+                                                                    <input type="number" name="kaos_jumlah[]" class="form-control form-control-sm kaos-qty border-0 bg-light" placeholder="0" oninput="hitungTotalKaos()">
+                                                                </td>
+                                                                <td class="text-end pe-3"></td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <button type="button" class="btn btn-light btn-sm text-primary fw-bold" onclick="tambahBarisKaos()">
+                                                        <i class="bi bi-plus-lg me-1"></i> Tambah Ukuran
+                                                    </button>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="small text-muted fw-bold">Total Ambil:</span>
+                                                        <input type="number" name="jumlah_ambil_kaos" id="total_ambil_kaos" class="form-control form-control-sm w-auto fw-bold text-primary border-0 bg-transparent text-end p-0" readonly value="0">
+                                                        <span class="small text-muted">Pcs</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+
+                        {% if step.tahap in ['Cutting', 'Jahit'] %}
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3 text-secondary">Rincian Ukuran & Upah</h6>
+                            
+                            <div class="accordion" id="accordionSizes">
+                                {% set sizes = ['S', 'M', 'L', 'XL', '2XL', '3XL'] %}
+                                
+                                <div class="accordion-item border-0 shadow-sm mb-2">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed bg-light text-dark fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseRegular">
+                                            Ukuran Regular (S - 3XL)
+                                        </button>
+                                    </h2>
+                                    <div id="collapseRegular" class="accordion-collapse collapse show" data-bs-parent="#accordionSizes">
+                                        <div class="accordion-body p-0">
+                                            <table class="table table-hover mb-0 align-middle">
+                                                <thead class="table-light small text-muted">
+                                                    <tr>
+                                                        <th class="ps-4">Size</th>
+                                                        <th>Qty (Pcs)</th>
+                                                        <th class="pe-4 text-end">Upah (Rp)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for s in sizes %}
+                                                    <tr>
+                                                        <td class="ps-4 fw-bold text-muted">{{ s }}</td>
+                                                        <td>
+                                                            <input type="number" name="regular_{{ s }}" 
+                                                                   class="form-control form-control-sm border-0 bg-light" 
+                                                                   placeholder="0"
+                                                                   value="{{ step.ukuran_data['jumlah']['regular'][s] if step.ukuran_data and step.ukuran_data['jumlah'] else '' }}">
+                                                        </td>
+                                                        <td class="pe-4">
+                                                            <input type="number" name="harga_{{ 'cutting' if step.tahap == 'Cutting' else 'jahit' }}_regular_{{ s }}" 
+                                                                   class="form-control form-control-sm text-end border-0 bg-light"
+                                                                   placeholder="Rp 0"
+                                                                   value="{{ step.ukuran_data['harga']['regular'][s] if step.ukuran_data and step.ukuran_data['harga'] else '' }}">
+                                                        </td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="text-muted fst-italic mt-2 d-block">* Klik header untuk membuka/tutup kategori ukuran lain (jika ada).</small>
+                        </div>
+                        {% endif %}
+
+                        {% if step.tahap == 'Packing' %}
+                        <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-dark mb-4">
+                            <div class="d-flex">
+                                <i class="bi bi-exclamation-triangle-fill me-3 fs-5"></i>
+                                <div>
+                                    <strong>Penting!</strong><br>
+                                    Jika status diubah menjadi <strong>Selesai</strong>, jumlah yang diinput di bawah otomatis akan masuk ke <strong>Stok Barang Jadi</strong> di Gudang Utama.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Jumlah Barang Jadi (Pcs)</label>
+                            <input type="number" name="jumlah" class="form-control form-control-lg fw-bold text-primary" 
+                                   value="{{ step.jumlah|int if step.jumlah else '' }}" 
+                                   {% if step.is_posted %}readonly{% endif %} placeholder="0">
+                        </div>
+                        {% endif %}
+                        
+                        {% if step.tahap == 'Sablon' %}
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Metode Sablon</label>
+                                <select name="metode_sablon" class="form-select bg-light">
+                                    <option value="dtf" {% if step.metode_sablon=='dtf' %}selected{% endif %}>DTF</option>
+                                    <option value="manual" {% if step.metode_sablon=='manual' %}selected{% endif %}>Manual / Gesut</option>
+                                    <option value="bordir" {% if step.metode_sablon=='bordir' %}selected{% endif %}>Bordir</option>
+                                    <option value="polos" {% if step.metode_sablon=='polos' %}selected{% endif %}>Polos</option>
+                                </select>
+                            </div>
+                        {% elif step.tahap == 'Kirim' %}
+                             <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Ekspedisi</label>
+                                    <input type="text" name="ekspedisi" class="form-control" value="{{ step.ekspedisi or '' }}" placeholder="JNE / J&T / GoSend">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Jumlah Dikirim</label>
+                                    <input type="number" name="jumlah" class="form-control" value="{{ step.jumlah|int if step.jumlah else '' }}" placeholder="0">
+                                </div>
+                             </div>
+                        {% elif step.tahap not in ['Pemakaian Bahan', 'Pembelian Bahan', 'Cutting', 'Jahit', 'Packing'] %}
+                             <div class="mb-3">
+                                <label class="form-label fw-bold">Jumlah (Pcs)</label>
+                                <input type="number" name="jumlah" class="form-control" value="{{ step.jumlah|int if step.jumlah else '' }}" placeholder="0">
+                             </div>
+                        {% endif %}
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Catatan Tambahan</label>
+                            <textarea name="keterangan" class="form-control bg-light border-0" rows="3" placeholder="Tulis catatan pengerjaan di sini...">{{ step.keterangan or '' }}</textarea>
+                        </div>
+
+                        <div class="d-grid d-md-flex justify-content-md-end gap-2 pt-3 border-top">
+                            <a href="{{ url_for('produksi.detail_artikel', artikel_id=step.article_id) }}" class="btn btn-light border px-4 rounded-pill fw-bold text-secondary">Batal</a>
+                            <button type="submit" class="btn btn-primary px-5 rounded-pill fw-bold shadow-sm">
+                                <i class="bi bi-save me-2"></i> Simpan Perubahan
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
         </div>
-      </div>
-
     </div>
+</div>
 
-    <!-- JavaScript untuk Logika Tab & Dinamis -->
-    <script>
-      // 1. Logic Pindah Tab (Reset Nilai)
-      function setSumber(val) {
+<script>
+    // 1. Logic Pindah Tab (Reset Nilai & Name Attribute)
+    function setSumber(val) {
         document.getElementById('input_sumber').value = val;
         
-        // Jika pindah ke Kain, input kaos di-disable/reset agar tidak terkirim ganda (opsional tergantung backend)
-        // Disini kita hanya mereset visual saja
+        const inputKain = document.getElementById('input_kain_jumlah');
+        const inputKaos = document.getElementById('total_ambil_kaos');
+        
         if(val == 'kain_gudang'){
-           document.getElementById('input_kain_jumlah').setAttribute('name', 'jumlah_ambil');
-           document.getElementById('total_ambil_kaos').setAttribute('name', ''); // Matikan name kaos
+           if(inputKain) inputKain.setAttribute('name', 'jumlah_ambil');
+           if(inputKaos) inputKaos.setAttribute('name', ''); // Matikan name kaos
         } else {
-           document.getElementById('input_kain_jumlah').setAttribute('name', ''); // Matikan name kain
-           document.getElementById('total_ambil_kaos').setAttribute('name', 'jumlah_ambil'); // Aktifkan name kaos
+           if(inputKain) inputKain.setAttribute('name', ''); // Matikan name kain
+           if(inputKaos) inputKaos.setAttribute('name', 'jumlah_ambil_kaos'); // Aktifkan name kaos
         }
-      }
+    }
 
-      // 2. Logic Tambah Baris Kaos
-      function tambahBarisKaos() {
+    // 2. Logic Tambah Baris Kaos
+    function tambahBarisKaos() {
         const tbody = document.getElementById('kaos-tbody');
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>
-            <select name="kaos_ukuran[]" class="form-select form-select-sm">
-              <option value="S">S</option>
-              <option value="M">M</option>
-              <option value="L">L</option>
-              <option value="XL">XL</option>
-              <option value="XXL">XXL</option>
-              <option value="All Size">All Size</option>
+          <td class="ps-3">
+            <select name="kaos_ukuran[]" class="form-select form-select-sm border-0 bg-light">
+              <option value="S">S</option><option value="M">M</option><option value="L">L</option>
+              <option value="XL">XL</option><option value="XXL">XXL</option><option value="All Size">All Size</option>
             </select>
           </td>
           <td>
-            <input type="number" name="kaos_jumlah[]" class="form-control form-control-sm kaos-qty" placeholder="0" oninput="hitungTotalKaos()">
+            <input type="number" name="kaos_jumlah[]" class="form-control form-control-sm kaos-qty border-0 bg-light" placeholder="0" oninput="hitungTotalKaos()">
           </td>
-          <td class="text-center">
-            <i class="bi bi-trash btn-remove" onclick="hapusBaris(this)"></i>
+          <td class="text-end pe-3">
+            <button type="button" class="btn btn-link text-danger p-0" onclick="hapusBaris(this)">
+                <i class="bi bi-trash"></i>
+            </button>
           </td>
         `;
         tbody.appendChild(tr);
-      }
+    }
 
-      // 3. Logic Hapus Baris
-      function hapusBaris(el) {
+    // 3. Logic Hapus Baris
+    function hapusBaris(el) {
         el.closest('tr').remove();
         hitungTotalKaos();
-      }
+    }
 
-      // 4. Logic Hitung Total Kaos
-      function hitungTotalKaos() {
+    // 4. Logic Hitung Total Kaos
+    function hitungTotalKaos() {
         let total = 0;
         const inputs = document.querySelectorAll('.kaos-qty');
         inputs.forEach(input => {
-          total += parseFloat(input.value) || 0;
+            total += parseFloat(input.value) || 0;
         });
         document.getElementById('total_ambil_kaos').value = total;
-      }
-    </script>
+    }
+</script>
 
-  {% endif %} 
-  {# End of if step.is_posted #}
-
-
-  {# =================== CUTTING / JAHIT (TETAP) =================== #}
-  {% elif step.tahap in ['Cutting','Jahit'] %}
-  <p class="text-muted">Isi jumlah dan harga (Rp) per kategori ukuran</p>
-
-  {% set data_all = step.ukuran_data or {} %}
-  {% set data_jumlah = (data_all.get('jumlah') or data_all) if data_all else {} %}
-  {% set data_harga = (data_all.get('harga') or {}) if data_all else {} %}
-
-  {% set kategori_ukuran = {
-    'regular': ['S','M','L','XL'],
-    'big_size': ['2XL','3XL','4XL','5XL'],
-    'jumbo': ['6XL','7XL'],
-    'ladies': ['S','M','L','XL'],
-    'ladies_oversize': ['S','M','L','XL'],
-    'kids_4th': ['6','8','10','12'],
-    'ladies_junior': ['6','8','10','12','14'],
-    'oversize': ['S','M','L','XL'],
-    'kulot': ['S','M','L','XL'],
-    'celana_pendek_dewasa': ['S','M','L','XL']
-  } %}
-
-  {% for kategori, daftar in kategori_ukuran.items() %}
-  <h6 class="mt-4 text-primary text-capitalize">{{ kategori.replace('_',' ') }}</h6>
-  <table class="table table-sm table-bordered w-auto mb-3">
-    <thead class="table-light">
-      {% if step.tahap == 'Cutting' %}
-        <tr><th>Ukuran</th><th>Jumlah</th><th>Harga Cutting (Rp)</th></tr>
-      {% else %}
-        <tr><th>Ukuran</th><th>Jumlah</th><th>Harga Jahit (Rp)</th></tr>
-      {% endif %}
-    </thead>
-    <tbody>
-      {% for u in daftar %}
-      <tr>
-        <td>{{ u }}</td>
-        <td style="width:110px;">
-          <input type="number" step="1" min="0" name="{{ kategori }}_{{ u }}"
-                 value="{{ (data_jumlah.get(kategori) or {}).get(u, '')|int if (data_jumlah.get(kategori) or {}).get(u) else '' }}"
-                 class="form-control form-control-sm text-center">
-        </td>
-        <td style="width:160px;">
-          <div class="input-group input-group-sm">
-            <span class="input-group-text">Rp</span>
-            {% if step.tahap == 'Cutting' %}
-            <input type="number" step="1" min="0" name="harga_cutting_{{ kategori }}_{{ u }}"
-                   value="{{ (data_harga.get(kategori) or {}).get(u, '')|int if (data_harga.get(kategori) or {}).get(u) else '' }}"
-                   class="form-control text-end" placeholder="0">
-            {% else %}
-            <input type="number" step="1" min="0" name="harga_jahit_{{ kategori }}_{{ u }}"
-                   value="{{ (data_harga.get(kategori) or {}).get(u, '')|int if (data_harga.get(kategori) or {}).get(u) else '' }}"
-                   class="form-control text-end" placeholder="0">
-            {% endif %}
-          </div>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endfor %}
-
-  {# =================== SABLON =================== #}
-  {% elif step.tahap == 'Sablon' %}
-  <div class="mb-3">
-    <label>Metode Sablon</label>
-    <select name="metode_sablon" class="form-select">
-      <option value="bordir" {% if step.metode_sablon=='bordir' %}selected{% endif %}>Bordir</option>
-      <option value="dablon" {% if step.metode_sablon=='dablon' %}selected{% endif %}>Dablon</option>
-      <option value="dtf" {% if step.metode_sablon=='dtf' %}selected{% endif %}>DTF</option>
-      <option value="polos" {% if step.metode_sablon=='polos' %}selected{% endif %}>Polos</option>
-    </select>
-  </div>
-
-  {# =================== KIRIM =================== #}
-  {% elif step.tahap == 'Kirim' %}
-  <div class="mb-3">
-    <label>Ekspedisi / Pengiriman</label>
-    <input type="text" name="ekspedisi" value="{{ step.ekspedisi or '' }}" class="form-control">
-  </div>
-  <div class="mb-3">
-    <label>Jumlah Dikirim</label>
-    <input type="number" step="1" name="jumlah" value="{{ step.jumlah|int if step.jumlah else '' }}" class="form-control">
-  </div>
-
-  {# =================== TAHAP UMUM LAIN =================== #}
-  {% else %}
-  <div class="mb-3">
-    <label>Jumlah</label>
-    <input type="number" step="1" name="jumlah" value="{{ step.jumlah|int if step.jumlah else '' }}" class="form-control">
-  </div>
-  {% endif %}
-
-  <div class="mb-3 mt-4">
-    <label>Status</label>
-    <select name="status" class="form-select">
-      <option value="proses" {% if step.status=='proses' %}selected{% endif %}>Proses</option>
-      <option value="selesai" {% if step.status=='selesai' %}selected{% endif %}>Selesai</option>
-    </select>
-  </div>
-
-  <div class="mb-3">
-    <label>Keterangan</label>
-    <textarea name="keterangan" rows="3" class="form-control">{{ step.keterangan or '' }}</textarea>
-  </div>
-
-  <button type="submit" class="btn btn-success">
-    <i class="bi bi-save"></i> Simpan
-  </button>
-  <a href="{{ url_for('produksi.detail_artikel', artikel_id=step.article_id) }}" class="btn btn-secondary">Kembali</a>
-</form>
+<style>
+    /* Custom Style untuk Input Readonly agar terlihat clean */
+    input[readonly].bg-transparent {
+        background-color: transparent !important;
+        box-shadow: none;
+    }
+    .nav-tabs .nav-link {
+        color: #64748b;
+        border: none;
+        border-bottom: 3px solid transparent;
+    }
+    .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        background: none;
+        border-bottom: 3px solid #0d6efd;
+    }
+    .nav-tabs .nav-link:hover {
+        border-color: transparent;
+        color: #0d6efd;
+    }
+</style>
 {% endblock %}

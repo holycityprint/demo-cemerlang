@@ -1,6 +1,12 @@
+import json
 from flask import Blueprint, render_template, request, make_response, redirect, url_for, flash
+from flask_login import login_required
 from weasyprint import HTML
-from models import db, MarketingProspect, MarketingLead, MarketingProject, MarketingFollowUp
+from holycity.extensions import db, csrf
+from models import (
+    MarketingProspect, MarketingLead, MarketingProject, MarketingFollowUp, 
+    Quotation
+)
 from datetime import datetime
 
 # =====================================================
@@ -14,14 +20,54 @@ marketing_bp = Blueprint(
 )
 
 # =====================================================
-# === DASHBOARD MARKETING =============================
+# === DASHBOARD MARKETING (UPDATED) ===================
 # =====================================================
 @marketing_bp.route('/')
+@login_required
 def marketing_dashboard():
-    """Dashboard utama marketing"""
+    """Dashboard utama marketing dengan statistik real-time"""
+    
+    # 1. Ambil Statistik Utama
+    total_prospects = MarketingProspect.query.count()
+    total_leads = MarketingLead.query.count()
+    total_projects = MarketingProject.query.count()
+    total_quotes = Quotation.query.count()
+
+    # 2. Ambil Data Terbaru (Untuk Tabel Ringkasan)
+    recent_leads = MarketingLead.query.order_by(MarketingLead.created_at.desc()).limit(5).all()
+    recent_quotes = Quotation.query.order_by(Quotation.created_at.desc()).limit(5).all()
+
+    # 3. Data untuk Chart (Lead Pipeline)
+    # Menghitung jumlah lead berdasarkan tahapannya (stage)
+    stages = db.session.query(
+        MarketingLead.stage, 
+        db.func.count(MarketingLead.stage)
+    ).group_by(MarketingLead.stage).all()
+    
+    if stages:
+        stage_labels = [s[0] for s in stages]
+        stage_data = [s[1] for s in stages]
+    else:
+        stage_labels = ['Baru', 'Proses', 'Deal', 'Batal']
+        stage_data = [0, 0, 0, 0]
+
     return render_template(
         'marketing/dashboard.html',
-        title="Dashboard Marketing"
+        title="Dashboard Marketing",
+        
+        # Stats Variables
+        total_prospects=total_prospects,
+        total_leads=total_leads,
+        total_projects=total_projects,
+        total_quotes=total_quotes,
+        
+        # Table Data
+        recent_leads=recent_leads,
+        recent_quotes=recent_quotes,
+        
+        # Chart Data
+        stage_labels=stage_labels,
+        stage_data=stage_data
     )
 
 
@@ -29,6 +75,7 @@ def marketing_dashboard():
 # === DATA LEADS / PROSPEK ============================
 # =====================================================
 @marketing_bp.route('/leads')
+@login_required
 def marketing_leads():
     """Daftar prospek dan leads marketing"""
     try:
@@ -53,6 +100,7 @@ def marketing_leads():
 # === CAMPAIGNS =======================================
 # =====================================================
 @marketing_bp.route('/campaigns')
+@login_required
 def marketing_campaigns():
     """Halaman kampanye promosi"""
     return render_template(
@@ -65,6 +113,7 @@ def marketing_campaigns():
 # === CLIENTS / CUSTOMER ==============================
 # =====================================================
 @marketing_bp.route('/clients')
+@login_required
 def marketing_clients():
     """Daftar pelanggan atau klien"""
     return render_template(
@@ -77,6 +126,7 @@ def marketing_clients():
 # === TARGETS & PERFORMANCE ===========================
 # =====================================================
 @marketing_bp.route('/targets')
+@login_required
 def marketing_targets():
     """Target dan performa tim marketing"""
     try:
@@ -98,49 +148,103 @@ def marketing_targets():
 
 
 # =====================================================
-# === SURAT PENAWARAN (FORM + PDF) ====================
+# === SURAT PENAWARAN (QUOTATION SYSTEM) ==============
 # =====================================================
-@marketing_bp.route('/offer-letter', methods=['GET', 'POST'])
-def marketing_offer_letter():
-    """Form input + generate PDF surat penawaran profesional"""
-    if request.method == 'POST':
-        company_name = request.form.get("company_name") or "Perusahaan Tanpa Nama"
-        company_address = request.form.get("company_address") or "-"
-        products_text = request.form.get("products") or ""
-        products = [p.strip() for p in products_text.splitlines() if p.strip()]
 
-        html_content = render_template(
-            'marketing/offer_letter.html',
-            title="Surat Penawaran",
-            company_name=company_name,
-            company_address=company_address,
-            products=products,
-            as_pdf=True,
+# 1. LIST PENAWARAN
+@marketing_bp.route("/quotations")
+@login_required
+def quotations():
+    quotes = Quotation.query.order_by(Quotation.date.desc()).all()
+    return render_template("marketing/quotations.html", quotes=quotes, title="Daftar Penawaran")
+
+# 2. BUAT PENAWARAN BARU
+@csrf.exempt
+@marketing_bp.route("/quotations/add", methods=["GET", "POST"])
+@login_required
+def add_quotation():
+    if request.method == "POST":
+        # Generate No Quote Otomatis
+        count = Quotation.query.count() + 1
+        quote_no = f"QTY-{datetime.now().strftime('%y%m')}{count:04d}" # QTY-26010001
+        
+        # Ambil Item
+        items_name = request.form.getlist("item_name[]")
+        items_qty = request.form.getlist("qty[]")
+        items_price = request.form.getlist("price[]")
+        
+        items_data = []
+        grand_total = 0
+        for i in range(len(items_name)):
+            if items_name[i].strip():
+                try:
+                    qty = float(items_qty[i] or 0)
+                    price = float(items_price[i] or 0)
+                except ValueError:
+                    qty = 0
+                    price = 0
+                    
+                total = qty * price
+                grand_total += total
+                items_data.append({
+                    "name": items_name[i],
+                    "qty": qty,
+                    "price": price,
+                    "total": total
+                })
+
+        # Parsing Dates
+        date_str = request.form.get("date")
+        valid_until_str = request.form.get("valid_until")
+        
+        date_obj = datetime.strptime(date_str, "%Y-%m-%d") if date_str else datetime.utcnow()
+        valid_obj = datetime.strptime(valid_until_str, "%Y-%m-%d") if valid_until_str else datetime.utcnow()
+
+        new_quote = Quotation(
+            quote_no=quote_no,
+            client_name=request.form.get("client_name"),
+            client_company=request.form.get("client_company"),
+            client_address=request.form.get("client_address"),
+            date=date_obj,
+            valid_until=valid_obj,
+            subject=request.form.get("subject"),
+            items=json.dumps(items_data),
+            total_amount=grand_total,
+            notes=request.form.get("notes"),
+            status="Sent"
         )
+        
+        db.session.add(new_quote)
+        db.session.commit()
+        flash("Surat Penawaran berhasil dibuat!", "success")
+        return redirect(url_for("marketing.quotations")) # Redirect ke list
 
-        try:
-            pdf = HTML(string=html_content, base_url=request.root_url).write_pdf()
-            resp = make_response(pdf)
-            resp.headers["Content-Type"] = "application/pdf"
-            resp.headers["Content-Disposition"] = f'inline; filename=surat_penawaran_{company_name}.pdf'
-            return resp
-        except Exception as e:
-            print("ERROR saat generate PDF:", e)
-            flash("Gagal membuat PDF — periksa logo atau isian.", "danger")
-            return redirect(url_for('marketing.marketing_offer_letter'))
+    return render_template("marketing/add_quotation.html", title="Buat Penawaran Baru")
 
-    # GET → tampilkan form input
-    return render_template(
-        'marketing/offer_letter.html',
-        title="Surat Penawaran",
-        as_pdf=False
-    )
+# 3. PRINT PDF PENAWARAN (Desain Modern)
+@marketing_bp.route("/quotations/print/<int:id>")
+@login_required
+def print_quotation(id):
+    quote = Quotation.query.get_or_404(id)
+    try:
+        items_data = json.loads(quote.items)
+    except:
+        items_data = []
+        
+    html = render_template("marketing/quotation_pdf.html", quote=quote, items_data=items_data)
+    pdf = HTML(string=html).write_pdf()
+    
+    response = make_response(pdf)
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = f"inline; filename={quote.quote_no}.pdf"
+    return response
 
 
 # =====================================================
 # === FUNGSI TAMBAHAN UNTUK INPUT / CRUD DATA =========
 # =====================================================
 @marketing_bp.route('/add_prospect', methods=['POST'])
+@login_required
 def add_prospect():
     """Tambah data prospek baru"""
     name = request.form.get('client_name')
@@ -167,6 +271,7 @@ def add_prospect():
 
 
 @marketing_bp.route('/add_lead', methods=['POST'])
+@login_required
 def add_lead():
     """Tambah lead baru"""
     lead = MarketingLead(
@@ -183,13 +288,14 @@ def add_lead():
 
 
 @marketing_bp.route('/add_project', methods=['POST'])
+@login_required
 def add_project():
     """Tambah proyek baru"""
     project = MarketingProject(
         lead_id=request.form.get('lead_id'),
         project_name=request.form.get('project_name'),
-        start_date=request.form.get('start_date'),
-        end_date=request.form.get('end_date'),
+        start_date=datetime.strptime(request.form.get('start_date'), '%Y-%m-%d') if request.form.get('start_date') else None,
+        end_date=datetime.strptime(request.form.get('end_date'), '%Y-%m-%d') if request.form.get('end_date') else None,
         status=request.form.get('status'),
         budget=request.form.get('budget'),
         remarks=request.form.get('remarks')
@@ -201,6 +307,7 @@ def add_project():
 
 
 @marketing_bp.route('/add_followup', methods=['POST'])
+@login_required
 def add_followup():
     """Tambah follow-up baru"""
     followup = MarketingFollowUp(

@@ -1,69 +1,215 @@
 {% extends "base.html" %}
-{% block title %}Data Karyawan{% endblock %}
+{% block title %}Data Karyawan{% endblock %}
 
 {% block content %}
-<h3 class="fw-bold text-primary mb-3">
-  <i class="bi bi-person-lines-fill me-2"></i>Data Karyawan
-</h3>
+<div class="container py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark m-0">
+                <i class="bi bi-people-fill me-2 text-primary"></i>Data Karyawan
+            </h3>
+            <p class="text-muted small mb-0">Kelola data jahit, sablon, freelance, dan umum.</p>
+        </div>
+        <button class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalAdd">
+            <i class="bi bi-person-plus-fill me-1"></i> Tambah Karyawan
+        </button>
+    </div>
 
-<!-- 🔹 Form Tambah Karyawan -->
-<form action="{{ url_for('hrd.employee_add') }}" method="post"
-      class="card shadow-sm border-0 p-3 mb-4">
-  <div class="row g-3 align-items-end">
-    <div class="col-md-3">
-      <label class="form-label fw-semibold">Nama Karyawan</label>
-      <input type="text" name="name" class="form-control" placeholder="Nama lengkap" required>
-    </div>
-    <div class="col-md-3">
-      <label class="form-label fw-semibold">Departemen</label>
-      <input type="text" name="department" class="form-control" placeholder="Departemen">
-    </div>
-    <div class="col-md-3">
-      <label class="form-label fw-semibold">Posisi</label>
-      <input type="text" name="position" class="form-control" placeholder="Posisi / Jabatan">
-    </div>
-    <div class="col-md-2">
-      <label class="form-label fw-semibold">Gaji (Rp)</label>
-      <input type="number" name="salary" step="0.01" class="form-control">
-    </div>
-    <div class="col-md-1 text-end">
-      <!-- Tombol lebih kecil & proporsional -->
-      <button class="btn btn-sm btn-primary mt-3 px-2" style="white-space: nowrap;">
-        <i class="bi bi-person-plus-fill"></i> Tambah
-      </button>
-    </div>
-  </div>
-</form>
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary small text-uppercase">
+                        <tr>
+                            <th class="ps-4">No</th>
+                            <th>Nama Lengkap</th>
+                            <th>Posisi</th>
+                            <th>Departemen</th>
+                            <th>Gaji Dasar</th>
+                            <th class="text-center">Bergabung</th>
+                            <th class="text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for emp in employees %}
+                        <tr>
+                            <td class="ps-4 text-muted">{{ loop.index }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ emp.name }}</div>
+                            </td>
+                            <td>
+                                {% if emp.position == 'Jahit' %}
+                                    <span class="badge bg-warning text-dark bg-opacity-25 border border-warning">Jahit</span>
+                                {% elif emp.position == 'Sablon' %}
+                                    <span class="badge bg-info text-dark bg-opacity-25 border border-info">Sablon</span>
+                                {% elif emp.position == 'Freelance' %}
+                                    <span class="badge bg-secondary bg-opacity-25 text-dark border">Freelance</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark border">{{ emp.position }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ emp.department or '-' }}</td>
+                            <td>Rp {{ "{:,.0f}".format(emp.salary or 0) }}</td>
+                            <td class="text-center small text-muted">
+                                {{ emp.join_date.strftime('%d %b %Y') if emp.join_date else '-' }}
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-1">
+                                    <button class="btn btn-sm btn-outline-warning" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEdit{{ emp.id }}"
+                                            title="Edit Data">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
 
-<!-- 🔹 Daftar Karyawan -->
-<div class="card shadow-sm border-0">
-  <div class="card-body table-responsive">
-    <table class="table table-hover align-middle text-center">
-      <thead class="table-primary">
-        <tr>
-          <th>#</th>
-          <th>Nama</th>
-          <th>Departemen</th>
-          <th>Posisi</th>
-          <th>Gaji (Rp)</th>
-          <th>Tanggal Bergabung</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for e in employees %}
-        <tr>
-          <td>{{ loop.index }}</td>
-          <td>{{ e.name }}</td>
-          <td>{{ e.department or '-' }}</td>
-          <td>{{ e.position or '-' }}</td>
-          <td class="text-end">{{ "{:,.0f}".format(e.salary or 0) }}</td>
-          <td>{{ e.join_date.strftime('%d/%m/%Y') }}</td>
-        </tr>
-        {% else %}
-        <tr><td colspan="6" class="text-muted">Belum ada data karyawan.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+                                    <form action="{{ url_for('hrd.employee_delete', emp_id=emp.id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus {{ emp.name }}? Data yang dihapus tidak bisa dikembalikan.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Karyawan">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="modalEdit{{ emp.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-warning bg-opacity-10">
+                                        <h5 class="modal-title fw-bold">Edit Karyawan</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form action="{{ url_for('hrd.employee_update', emp_id=emp.id) }}" method="POST">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-body p-4">
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-bold text-muted">Nama Lengkap</label>
+                                                <input type="text" class="form-control bg-light" value="{{ emp.name }}" disabled readonly>
+                                                <div class="form-text small">Nama tidak dapat diubah di sini.</div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label small fw-bold">Posisi</label>
+                                                    <select name="position" class="form-select">
+                                                        <option value="Jahit" {% if emp.position == 'Jahit' %}selected{% endif %}>Jahit</option>
+                                                        <option value="Sablon" {% if emp.position == 'Sablon' %}selected{% endif %}>Sablon</option>
+                                                        <option value="Freelance" {% if emp.position == 'Freelance' %}selected{% endif %}>Freelance</option>
+                                                        <option value="Umum" {% if emp.position == 'Umum' %}selected{% endif %}>Umum</option>
+                                                        <option value="Admin" {% if emp.position == 'Admin' %}selected{% endif %}>Admin</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label small fw-bold">Departemen</label>
+                                                    <select name="department" class="form-select">
+                                                        <option value="Produksi" {% if emp.department == 'Produksi' %}selected{% endif %}>Produksi</option>
+                                                        <option value="Operasional" {% if emp.department == 'Operasional' %}selected{% endif %}>Operasional</option>
+                                                        <option value="Office" {% if emp.department == 'Office' %}selected{% endif %}>Office</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-bold">Gaji Dasar (Rp)</label>
+                                                <input type="number" name="salary" class="form-control" value="{{ emp.salary or 0 }}">
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-bold">Tanggal Bergabung</label>
+                                                <input type="date" name="join_date" class="form-control" value="{{ emp.join_date.strftime('%Y-%m-%d') if emp.join_date else '' }}">
+                                            </div>
+
+                                        </div>
+                                        <div class="modal-footer border-0 pt-0">
+                                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                                            <button type="submit" class="btn btn-warning fw-bold">Simpan Perubahan</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-1 d-block mb-2 opacity-25"></i>
+                                Belum ada data karyawan. Silakan tambah data baru.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
 </div>
+
+<div class="modal fade" id="modalAdd" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Input Karyawan Baru</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('hrd.employee_add') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Nama Lengkap</label>
+                        <input type="text" name="name" class="form-control" required placeholder="Contoh: Asep Sunandar">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold small text-muted">Posisi</label>
+                            <select name="position" class="form-select" required>
+                                <option value="" selected disabled>-- Pilih --</option>
+                                <option value="Jahit">Jahit</option>
+                                <option value="Sablon">Sablon</option>
+                                <option value="Freelance">Freelance</option>
+                                <option value="Umum">Umum / Serabutan</option>
+                                <option value="Admin">Admin / Staff</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold small text-muted">Departemen</label>
+                            <select name="department" class="form-select">
+                                <option value="Produksi" selected>Produksi</option>
+                                <option value="Operasional">Operasional</option>
+                                <option value="Office">Office</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-bold small text-muted">Gaji Dasar</label>
+                            <input type="number" name="salary" class="form-control" placeholder="0">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-bold small text-muted">Tgl Gabung</label>
+                            <input type="date" name="join_date" class="form-control" id="joinDate">
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Auto-fill tanggal hari ini di form tambah
+        const dateInput = document.getElementById("joinDate");
+        if(dateInput) dateInput.valueAsDate = new Date();
+    });
+</script>
 {% endblock %}

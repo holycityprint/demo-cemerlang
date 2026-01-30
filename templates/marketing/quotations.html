@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Daftar Surat Penawaran{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-0">Daftar Penawaran (Quotations)</h3>
+            <p class="text-muted small mb-0">Kelola riwayat surat penawaran harga kepada klien.</p>
+        </div>
+        <a href="{{ url_for('marketing.add_quotation') }}" class="btn btn-primary fw-bold shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Buat Penawaran Baru
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">No. Penawaran</th>
+                            <th>Klien / Perusahaan</th>
+                            <th>Perihal</th>
+                            <th>Tanggal</th>
+                            <th class="text-end">Nilai (Rp)</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center pe-4">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for q in quotes %}
+                        <tr>
+                            <td class="ps-4">
+                                <span class="fw-bold text-primary">{{ q.quote_no }}</span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ q.client_name }}</div>
+                                <small class="text-muted">{{ q.client_company or '-' }}</small>
+                            </td>
+                            <td>{{ q.subject }}</td>
+                            <td class="small text-muted">
+                                <div><i class="bi bi-calendar me-1"></i> {{ q.date.strftime('%d %b %Y') }}</div>
+                                <div class="text-danger small">Exp: {{ q.valid_until.strftime('%d %b') }}</div>
+                            </td>
+                            <td class="text-end fw-bold font-monospace">
+                                {{ "{:,.0f}".format(q.total_amount) }}
+                            </td>
+                            <td class="text-center">
+                                {% if q.status == 'Sent' %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning rounded-pill px-3">Terkirim</span>
+                                {% elif q.status == 'Accepted' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-3">Disetujui</span>
+                                {% elif q.status == 'Rejected' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-3">Ditolak</span>
+                                {% else %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary rounded-pill px-3">{{ q.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center pe-4">
+                                <div class="btn-group">
+                                    <a href="{{ url_for('marketing.print_quotation', id=q.id) }}" target="_blank" class="btn btn-sm btn-outline-danger" title="Cetak PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                                Belum ada surat penawaran yang dibuat.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

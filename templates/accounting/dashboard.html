@@ -1,127 +1,307 @@
 {% extends "base.html" %}
-{% block title %}Dashboard Accounting{% endblock %}
+{% block title %}Dashboard Keuangan{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-  <h3 class="fw-bold text-primary mb-4">
-    <i class="bi bi-cash-stack me-2"></i>Dashboard Accounting
-  </h3>
+<style>
+    /* Custom Modern Styling for Dashboard */
+    .stat-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border-left: 5px solid transparent;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05) !important;
+    }
+    .stat-primary { border-color: #0d6efd; }
+    .stat-success { border-color: #198754; }
+    .stat-warning { border-color: #dc3545; } /* Changed to Danger for Expense visibility */
+    
+    .table-financial th {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        font-weight: 600;
+        background-color: #f8f9fa;
+        vertical-align: middle;
+    }
+    .amount-col {
+        font-family: 'Consolas', 'Monaco', monospace; /* Monospace for financial figures */
+        font-weight: 600;
+        letter-spacing: -0.5px;
+    }
+    .icon-box {
+        width: 48px; height: 48px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 12px;
+    }
+</style>
 
-  <!-- Ringkasan Keuangan -->
-  <div class="row g-3 text-center">
-    <div class="col-md-4">
-      <div class="card text-white" style="background:#0d6efd;">
-        <div class="card-body">
-          <h6>Saldo Kas</h6>
-          <h2 class="fw-bold">Rp {{ "{:,.0f}".format(summary.balance or 0) }}</h2>
+<div class="container-fluid px-4 py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-0">Dashboard Keuangan</h3>
+            <p class="text-muted small mb-0">Ringkasan arus kas, saldo, dan aktivitas terbaru</p>
         </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card text-white bg-success">
-        <div class="card-body">
-          <h6>Pendapatan Bulan Ini</h6>
-          <h2 class="fw-bold">Rp {{ "{:,.0f}".format(summary.income or 0) }}</h2>
+        
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('accounting.invoice_list') }}" class="btn btn-outline-primary shadow-sm fw-bold">
+                <i class="bi bi-receipt me-1"></i> Invoice & Piutang
+            </a>
+            <button class="btn btn-primary shadow-sm fw-bold" type="button" data-bs-toggle="modal" data-bs-target="#modalTransaksi">
+                <i class="bi bi-plus-lg me-1"></i> Transaksi Baru
+            </button>
         </div>
-      </div>
     </div>
-    <div class="col-md-4">
-      <div class="card text-dark bg-warning">
-        <div class="card-body">
-          <h6>Pengeluaran Bulan Ini</h6>
-          <h2 class="fw-bold">Rp {{ "{:,.0f}".format(summary.expense or 0) }}</h2>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Form Tambah Transaksi -->
-  <form
-    action="{{ url_for('accounting.add_txn') }}"
-    method="post"
-    enctype="multipart/form-data"
-    class="card mt-4 shadow-sm border-0 p-3"
-  >
-    <div class="row g-3 align-items-end">
-      <div class="col-md-2">
-        <label class="form-label fw-semibold">Kategori</label>
-        <select class="form-select" name="category" required>
-          <option value="income">Pendapatan</option>
-          <option value="expense">Pengeluaran</option>
-        </select>
-      </div>
-      <div class="col-md-2">
-        <label class="form-label fw-semibold">Keterangan</label>
-        <input type="text" name="description" class="form-control" placeholder="Deskripsi transaksi">
-      </div>
-      <div class="col-md-2">
-        <label class="form-label fw-semibold">Sumber / Divisi</label>
-        <input type="text" name="source" class="form-control">
-      </div>
-      <div class="col-md-2">
-        <label class="form-label fw-semibold">Akun</label>
-        <input type="text" name="account" class="form-control" placeholder="Kas / Bank">
-      </div>
-      <div class="col-md-2">
-        <label class="form-label fw-semibold">Jumlah (Rp)</label>
-        <input type="number" step="0.01" name="amount" class="form-control" required>
-      </div>
-      <div class="col-md-2">
-        <label class="form-label fw-semibold">Bukti (Opsional)</label>
-        <input type="file" name="receipt" class="form-control" accept="image/*,application/pdf">
-      </div>
-    </div>
-    <div class="text-end mt-3">
-      <button class="btn btn-primary px-4">
-        <i class="bi bi-plus-circle"></i> Tambah
-      </button>
-    </div>
-  </form>
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card stat-card stat-primary shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Total Saldo Kas</h6>
+                            <h2 class="fw-bold text-primary mb-0">Rp {{ "{:,.0f}".format(summary.balance or 0) }}</h2>
+                        </div>
+                        <div class="icon-box bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-wallet2 fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge bg-light text-dark border">
+                            <i class="bi bi-clock-history me-1"></i> Update Terkini
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card stat-card stat-success shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Pemasukan (Bulan Ini)</h6>
+                            <h2 class="fw-bold text-success mb-0">Rp {{ "{:,.0f}".format(summary.income or 0) }}</h2>
+                        </div>
+                        <div class="icon-box bg-success bg-opacity-10 text-success">
+                            <i class="bi bi-graph-up-arrow fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-  <!-- Tabel Transaksi -->
-  <div class="card mt-4 shadow-sm border-0">
-    <div class="card-body table-responsive">
-      <table class="table table-hover align-middle text-center">
-        <thead class="table-primary">
-          <tr>
-            <th>#</th><th>Tanggal</th><th>Kategori</th><th>Deskripsi</th>
-            <th>Sumber</th><th>Akun</th><th>Jumlah (Rp)</th><th>Bukti</th>
-          </tr>
-        </thead>
-        <tbody>
-        {% for t in transactions %}
-          <tr>
-            <td>{{ loop.index }}</td>
-            <td>{{ t.date.strftime('%d/%m/%Y') }}</td>
-            <td>
-              {% if t.category == 'income' %}
-                <span class="badge bg-success">Pendapatan</span>
-              {% else %}
-                <span class="badge bg-warning text-dark">Pengeluaran</span>
-              {% endif %}
-            </td>
-            <td>{{ t.description or '-' }}</td>
-            <td>{{ t.source or '-' }}</td>
-            <td>{{ t.account or '-' }}</td>
-            <td class="text-end">{{ "{:,.0f}".format(t.amount or 0) }}</td>
-            <td>
-              {% if t.receipt %}
-                <a href="{{ url_for('static', filename='uploads/accounting/' ~ t.receipt) }}" target="_blank">
-                  <i class="bi bi-paperclip"></i> Lihat
+        <div class="col-md-4">
+            <div class="card stat-card stat-warning shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted text-uppercase small fw-bold mb-1">Pengeluaran (Bulan Ini)</h6>
+                            <h2 class="fw-bold text-danger mb-0">Rp {{ "{:,.0f}".format(summary.expense or 0) }}</h2>
+                        </div>
+                        <div class="icon-box bg-danger bg-opacity-10 text-danger">
+                            <i class="bi bi-graph-down-arrow fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-danger" role="progressbar" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold m-0 text-dark">
+                <i class="bi bi-clock-history me-2 text-primary"></i>Riwayat Jurnal Terakhir
+            </h5>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('accounting.mutasi') }}" class="btn btn-outline-primary btn-sm fw-bold px-3">
+                    <i class="bi bi-filter me-1"></i> Filter & Laporan Lengkap
                 </a>
-              {% else %}
-                <span class="text-muted">‑</span>
-              {% endif %}
-            </td>
-          </tr>
-        {% else %}
-          <tr>
-            <td colspan="8" class="text-muted">Belum ada transaksi.</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+                <a href="{{ url_for('accounting.export_mutasi_pdf', mode='all') }}" target="_blank" class="btn btn-outline-danger btn-sm fw-bold px-3" title="Export PDF">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Export
+                </a>
+            </div>
+        </div>
+        
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover table-financial align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Tanggal</th>
+                        <th>Deskripsi / Keterangan</th>
+                        <th>Ref / Sumber</th>
+                        <th>Akun / Kas</th>
+                        <th class="text-end pe-4">Nominal (IDR)</th>
+                        <th class="text-center">Bukti</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for t in transactions %}
+                    <tr>
+                        <td class="ps-4 text-nowrap">
+                            <div class="fw-bold text-dark">{{ t.date.strftime('%d %b %Y') }}</div>
+                        </td>
+                        
+                        <td>
+                            <div class="fw-semibold text-dark">{{ t.description or 'Tanpa Keterangan' }}</div>
+                            {% if t.category == 'income' %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-2 mt-1" style="font-size: 0.65rem;">
+                                    <i class="bi bi-arrow-down-left me-1"></i> Pemasukan
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-2 mt-1" style="font-size: 0.65rem;">
+                                    <i class="bi bi-arrow-up-right me-1"></i> Pengeluaran
+                                </span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="text-muted small">{{ t.source or '-' }}</td>
+                        
+                        <td>
+                            <span class="badge bg-light text-dark border fw-normal">{{ t.account or 'Umum' }}</span>
+                        </td>
+                        
+                        <td class="text-end amount-col pe-4">
+                            {% if t.category == 'income' %}
+                                <span class="text-success fw-bold">+ {{ "{:,.0f}".format(t.amount or 0) }}</span>
+                            {% else %}
+                                <span class="text-danger fw-bold">- {{ "{:,.0f}".format(t.amount or 0) }}</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="text-center">
+                            {% if t.receipt %}
+                                <a href="{{ url_for('static', filename='uploads/accounting/' ~ t.receipt) }}" target="_blank" class="btn btn-sm btn-light text-primary border" title="Lihat Bukti">
+                                    <i class="bi bi-paperclip"></i>
+                                </a>
+                            {% else %}
+                                <span class="text-muted opacity-25"><i class="bi bi-dash-lg"></i></span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                            Belum ada data transaksi yang tercatat.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card-footer bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+            <small class="text-muted">Menampilkan {{ transactions|length }} transaksi terakhir.</small>
+            <a href="{{ url_for('accounting.mutasi') }}" class="text-decoration-none small fw-bold">
+                Lihat Semua Data <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
     </div>
-  </div>
 </div>
+
+<div class="modal fade" id="modalTransaksi" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-dark">
+                    <i class="bi bi-pencil-square me-2 text-primary"></i>Catat Transaksi Baru
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form action="{{ url_for('accounting.add_txn') }}" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <input type="radio" class="btn-check" name="category" id="optIncome" value="income" checked>
+                            <label class="btn btn-outline-success w-100 py-3 fw-bold shadow-sm" for="optIncome">
+                                <i class="bi bi-arrow-down-circle fs-4 d-block mb-1"></i>
+                                Pemasukan (Income)
+                            </label>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="radio" class="btn-check" name="category" id="optExpense" value="expense">
+                            <label class="btn btn-outline-danger w-100 py-3 fw-bold shadow-sm" for="optExpense">
+                                <i class="bi bi-arrow-up-circle fs-4 d-block mb-1"></i>
+                                Pengeluaran (Expense)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Tanggal Transaksi</label>
+                            <input type="date" name="date" class="form-control" required value="{{ current_date }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Akun / Kas</label>
+                            <select name="account" class="form-select">
+                                <option value="Kas Tunai">Kas Tunai</option>
+                                <option value="Transfer Bank">Transfer Bank</option>
+                                <option value="Petty Cash">Petty Cash</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Nominal (Rp)</label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text fw-bold bg-light">Rp</span>
+                            <input type="number" step="0.01" name="amount" class="form-control fw-bold text-primary" placeholder="0" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Judul / Deskripsi</label>
+                        <input type="text" name="description" class="form-control" placeholder="Contoh: Pembayaran Listrik, Terima DP Invoice..." required>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Sumber / Divisi / Klien</label>
+                            <input type="text" name="source" class="form-control" placeholder="Contoh: Operasional / Bapak Budi">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Bukti Lampiran</label>
+                            <input type="file" name="receipt" class="form-control" accept="image/*,application/pdf">
+                            <div class="form-text small text-end">Maks. 2MB (JPG, PNG, PDF)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">
+                        <i class="bi bi-save me-1"></i> Simpan Transaksi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Helper to set today's date if empty
+    document.addEventListener('DOMContentLoaded', function() {
+        const dateInput = document.querySelector('input[name="date"]');
+        if (dateInput && !dateInput.value) {
+            dateInput.valueAsDate = new Date();
+        }
+    });
+</script>
 {% endblock %}

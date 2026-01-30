@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Buat Penawaran Baru{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-0">Buat Penawaran (Quotation)</h3>
+            <p class="text-muted small mb-0">Isi formulir di bawah untuk membuat surat penawaran resmi.</p>
+        </div>
+        <a href="{{ url_for('marketing.quotations') }}" class="btn btn-light border fw-bold">
+            <i class="bi bi-arrow-left me-1"></i> Kembali
+        </a>
+    </div>
+
+    <form method="POST" action="{{ url_for('marketing.add_quotation') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="row g-4">
+            
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="fw-bold m-0 text-primary"><i class="bi bi-person-lines-fill me-2"></i>Informasi Klien</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Klien / PIC</label>
+                            <input type="text" name="client_name" class="form-control" placeholder="Contoh: Bpk. Santoso" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Perusahaan (Opsional)</label>
+                            <input type="text" name="client_company" class="form-control" placeholder="Contoh: PT Maju Jaya">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Alamat Lengkap</label>
+                            <textarea name="client_address" class="form-control" rows="3" placeholder="Alamat lengkap untuk di surat..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="fw-bold m-0 text-primary"><i class="bi bi-calendar-event me-2"></i>Detail Surat</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Perihal / Subject</label>
+                            <input type="text" name="subject" class="form-control" placeholder="Contoh: Penawaran Pengadaan Seragam" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-muted">Tanggal Surat</label>
+                                <input type="date" name="date" class="form-control" value="{{ now().strftime('%Y-%m-%d') }}" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-muted">Berlaku Hingga</label>
+                                <input type="date" name="valid_until" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Catatan / Syarat (Footer)</label>
+                            <textarea name="notes" class="form-control" rows="4">1. Harga belum termasuk PPN 11%.
+2. Pembayaran DP minimal 50%.
+3. Penawaran berlaku 14 hari.</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold m-0 text-primary"><i class="bi bi-cart-check me-2"></i>Rincian Item / Jasa</h6>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="addItem()">
+                            <i class="bi bi-plus-lg me-1"></i> Tambah Baris
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" id="itemsTable">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th style="width: 40%;" class="ps-4">Deskripsi Item</th>
+                                        <th style="width: 15%;">Qty</th>
+                                        <th style="width: 20%;">Harga Satuan (Rp)</th>
+                                        <th style="width: 20%;" class="text-end">Total (Rp)</th>
+                                        <th style="width: 5%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                    <tr class="item-row">
+                                        <td class="ps-4">
+                                            <input type="text" name="item_name[]" class="form-control form-control-sm border-0 bg-light" placeholder="Nama Barang/Jasa" required>
+                                        </td>
+                                        <td>
+                                            <input type="number" name="qty[]" class="form-control form-control-sm border-0 bg-light qty-input" placeholder="0" oninput="calculateTotal()" required>
+                                        </td>
+                                        <td>
+                                            <input type="number" name="price[]" class="form-control form-control-sm border-0 bg-light price-input" placeholder="0" oninput="calculateTotal()" required>
+                                        </td>
+                                        <td class="text-end fw-bold row-total">0</td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-link text-danger p-0" onclick="removeItem(this)">
+                                                <i class="bi bi-x-circle-fill"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="bg-light border-top">
+                                    <tr>
+                                        <td colspan="3" class="text-end fw-bold pe-3">GRAND TOTAL PENAWARAN:</td>
+                                        <td class="text-end fw-bold text-primary fs-5 pe-3" id="grandTotal">Rp 0</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0 py-3 text-end">
+                        <button type="submit" class="btn btn-success fw-bold px-4 shadow-sm">
+                            <i class="bi bi-save me-2"></i> Simpan & Buat PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<script>
+    // 1. Fungsi Tambah Baris
+    function addItem() {
+        const tbody = document.getElementById('itemsBody');
+        const row = document.createElement('tr');
+        row.className = 'item-row';
+        row.innerHTML = `
+            <td class="ps-4">
+                <input type="text" name="item_name[]" class="form-control form-control-sm border-0 bg-light" placeholder="Nama Barang/Jasa" required>
+            </td>
+            <td>
+                <input type="number" name="qty[]" class="form-control form-control-sm border-0 bg-light qty-input" placeholder="0" oninput="calculateTotal()" required>
+            </td>
+            <td>
+                <input type="number" name="price[]" class="form-control form-control-sm border-0 bg-light price-input" placeholder="0" oninput="calculateTotal()" required>
+            </td>
+            <td class="text-end fw-bold row-total">0</td>
+            <td class="text-center">
+                <button type="button" class="btn btn-link text-danger p-0" onclick="removeItem(this)">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    }
+
+    // 2. Fungsi Hapus Baris
+    function removeItem(btn) {
+        const row = btn.closest('tr');
+        // Sisakan minimal 1 baris
+        if(document.querySelectorAll('.item-row').length > 1) {
+            row.remove();
+            calculateTotal();
+        } else {
+            alert("Minimal harus ada satu item.");
+        }
+    }
+
+    // 3. Fungsi Hitung Total (Live Calculation)
+    function calculateTotal() {
+        let grandTotal = 0;
+        const rows = document.querySelectorAll('.item-row');
+
+        rows.forEach(row => {
+            const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price-input').value) || 0;
+            const total = qty * price;
+
+            // Update kolom total per baris
+            row.querySelector('.row-total').innerText = total.toLocaleString('id-ID');
+            grandTotal += total;
+        });
+
+        // Update Grand Total
+        document.getElementById('grandTotal').innerText = "Rp " + grandTotal.toLocaleString('id-ID');
+    }
+    
+    // Set tanggal default valid_until (7 hari dari sekarang)
+    document.addEventListener("DOMContentLoaded", function() {
+        let date = new Date();
+        date.setDate(date.getDate() + 14); // Default 14 hari
+        document.getElementsByName("valid_until")[0].valueAsDate = date;
+    });
+</script>
+
+<style>
+    /* Styling khusus tabel input agar rapi */
+    .form-control-sm {
+        font-size: 0.9rem;
+        padding: 0.5rem;
+    }
+    .table > :not(caption) > * > * {
+        vertical-align: middle;
+    }
+</style>
+
+{% endblock %}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Bukti Kasbon - {{ kasbon.employee.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f3f4f6; font-family: 'Times New Roman', serif; }
+        .receipt-container {
+            max-width: 800px; margin: 30px auto; background: #fff;
+            padding: 40px; border: 1px solid #ddd; position: relative;
+        }
+        .watermark {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 5rem; color: rgba(220, 53, 69, 0.1); font-weight: bold; text-transform: uppercase;
+            z-index: 0; pointer-events: none;
+        }
+        .header-title { font-size: 24px; font-weight: bold; text-decoration: underline; text-transform: uppercase; }
+        .receipt-no { font-size: 14px; color: #555; }
+        .amount-box {
+            background: #f8f9fa; border: 2px dashed #333; padding: 10px 20px;
+            font-size: 20px; font-weight: bold; font-family: 'Courier New', monospace;
+        }
+        .content-table td { padding: 8px 0; vertical-align: top; font-size: 16px; }
+        .label-td { width: 180px; font-weight: bold; }
+        .dots { border-bottom: 1px dotted #999; width: 100%; display: inline-block; }
+        
+        @media print {
+            body { background: #fff; }
+            .receipt-container { border: none; margin: 0; padding: 0; width: 100%; max-width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="receipt-container shadow-sm">
+        <div class="watermark">{{ kasbon.status }}</div>
+
+        <div class="text-center mb-5">
+            <h2 class="m-0 fw-bold">PT CEMERLANG EVOLUTION CLOTHS</h2>
+            <p class="m-0 small text-muted">Jl. Sentra Produksi No. 123, Bandung, Jawa Barat</p>
+            <hr class="border-dark border-2 opacity-100 my-3">
+            <div class="header-title mt-4">BUKTI KASBON KARYAWAN</div>
+            <div class="receipt-no">No. Ref: KSB/{{ kasbon.tanggal.strftime('%Y%m') }}/{{ kasbon.id }}</div>
+        </div>
+
+        <div class="position-relative" style="z-index: 1;">
+            <table class="w-100 content-table mb-4">
+                <tr>
+                    <td class="label-td">Telah Terima Dari</td>
+                    <td width="20px">:</td>
+                    <td>Finance Department (Kas Besar)</td>
+                </tr>
+                <tr>
+                    <td class="label-td">Diberikan Kepada</td>
+                    <td>:</td>
+                    <td class="fw-bold">{{ kasbon.employee.name }} ({{ kasbon.employee.position }})</td>
+                </tr>
+                <tr>
+                    <td class="label-td">Uang Sejumlah</td>
+                    <td>:</td>
+                    <td>
+                        <div class="amount-box d-inline-block">
+                            Rp {{ "{:,.0f}".format(kasbon.jumlah) }},-
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="label-td">Untuk Keperluan</td>
+                    <td>:</td>
+                    <td>{{ kasbon.keterangan }}</td>
+                </tr>
+                <tr>
+                    <td class="label-td">Metode Bayar</td>
+                    <td>:</td>
+                    <td>{{ "Transfer Bank" if "Bank" in "Kas Tunai" else "Kas Tunai" }}</td>
+                </tr>
+            </table>
+
+            <div class="row mt-5 text-center">
+                <div class="col-4">
+                    <p class="mb-5">Disetujui Oleh (HRD/Finance)</p>
+                    <br>
+                    <p class="fw-bold text-decoration-underline">( ___________________ )</p>
+                </div>
+                <div class="col-4"></div>
+                <div class="col-4">
+                    <p class="mb-5">Bandung, {{ kasbon.tanggal.strftime('%d %B %Y') }}<br>Penerima,</p>
+                    <br>
+                    <p class="fw-bold text-decoration-underline">( {{ kasbon.employee.name }} )</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-5 no-print">
+            <button onclick="window.print()" class="btn btn-primary fw-bold px-4">
+                <i class="bi bi-printer me-2"></i> Cetak Bukti
+            </button>
+            <button onclick="window.close()" class="btn btn-secondary px-4 ms-2">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+</body>
+</html>

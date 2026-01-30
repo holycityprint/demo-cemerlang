@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container py-4" style="max-width: 800px;">
+  <div class="card shadow rounded-4 border-0">
+    <div class="card-header bg-white py-3">
+      <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Pembelian</h5>
+    </div>
+    <div class="card-body p-5">
+      
+      <form method="POST" enctype="multipart/form-data">
+        
+        <div class="alert alert-info py-2 mb-4 small">
+            <i class="bi bi-info-circle me-1"></i> 
+            Mengubah data ini akan otomatis menyesuaikan <b>Stok Gudang</b> dan <b>Laporan Keuangan</b>.
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">Lokasi Gudang</label>
+            <select name="lokasi_tujuan" class="form-select bg-light">
+                <option value="Gudang Utama">Gudang Utama</option>
+                <option value="Gudang Episode">Gudang 2 (Episode)</option>
+                <option value="Gudang Cargo FO">Gudang 3 (Cargo FO)</option>
+            </select>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Nama Bahan</label>
+                <input type="text" name="nama_bahan" class="form-control" value="{{ p.nama_bahan }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Toko / Supplier</label>
+                <input type="text" name="nama_toko" class="form-control" value="{{ p.nama_toko }}">
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Jumlah</label>
+                <input type="number" step="any" name="jumlah" class="form-control" value="{{ p.jumlah }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Satuan</label>
+                <select name="satuan" class="form-select">
+                    <option value="Kg" {% if p.satuan == 'Kg' %}selected{% endif %}>Kg</option>
+                    <option value="Roll" {% if p.satuan == 'Roll' %}selected{% endif %}>Roll</option>
+                    <option value="Meter" {% if p.satuan == 'Meter' %}selected{% endif %}>Meter</option>
+                    <option value="Pcs" {% if p.satuan == 'Pcs' %}selected{% endif %}>Pcs</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Harga Satuan</label>
+                <input type="number" name="harga_satuan" class="form-control" value="{{ p.harga_satuan }}">
+            </div>
+        </div>
+
+        <div class="mb-3 p-3 border rounded bg-light">
+            <label class="form-label fw-bold">Bukti Resi / Nota</label>
+            
+            {% if p.bukti_resi %}
+                <div class="mb-2">
+                    <span class="badge bg-success mb-2">Sudah ada file</span><br>
+                    <a href="{{ url_for('static', filename='uploads/purchasing/' ~ p.bukti_resi) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye me-1"></i> Lihat File Saat Ini
+                    </a>
+                </div>
+                <label class="small text-muted mt-2">Upload file baru jika ingin mengganti:</label>
+            {% else %}
+                <div class="text-danger small mb-2">*Belum ada bukti resi</div>
+            {% endif %}
+
+            <input type="file" name="bukti_resi" class="form-control" accept="image/*,application/pdf">
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label">Keterangan</label>
+            <textarea name="keterangan" class="form-control" rows="2">{{ p.keterangan }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('pembelian.index') }}" class="btn btn-light">Batal</a>
+            <button type="submit" class="btn btn-warning fw-bold px-4 text-dark">Simpan Perubahan</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
